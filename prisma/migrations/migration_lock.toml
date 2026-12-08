@@ -1,0 +1,2 @@
+provider = "mysql"
+shadowDatabaseUrl = "mysql://localhost:3306/sweet_love_shadow"

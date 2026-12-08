@@ -1,0 +1,6 @@
+{
+  "name": "Nội bộ",
+  "description": "Không gian riêng cho hai bạn lưu nhật ký, ảnh và ngày kỷ niệm.",
+  "requestFramePermissions": ["geolocation"],
+  "majorCapabilities": []
+}

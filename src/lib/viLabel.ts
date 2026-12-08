@@ -1,0 +1,46 @@
+// Labels for stored categories and options. Their keys stay compatible with existing data.
+const labels = {
+  "全部": "Tất cả",
+  "日常": "Thường ngày",
+  "旅行": "Du lịch",
+  "约会": "Hẹn hò",
+  "纪念": "Kỷ niệm",
+  "纪念日": "Kỷ niệm",
+  "成长": "Cùng trưởng thành",
+  "家常": "Món nhà",
+  "川湘": "Món Tứ Xuyên – Hồ Nam",
+  "甜品": "Món ngọt",
+  "饮品": "Đồ uống",
+  "夜宵": "Ăn khuya",
+  "轻食": "Món nhẹ",
+  "家常快手": "Món nhà làm nhanh",
+  "下饭硬菜": "Món ăn đưa cơm",
+  "约会餐": "Bữa hẹn hò",
+  "饮品甜点": "Đồ uống và món ngọt",
+  "收藏": "Yêu thích",
+  "简单": "Dễ",
+  "中等": "Vừa",
+  "进阶": "Nâng cao",
+  "姨妈照顾": "Chăm sóc trong kỳ kinh",
+  "备孕记录": "Ghi chép chuẩn bị mang thai",
+  "腹痛": "Đau bụng",
+  "腰酸": "Mỏi lưng",
+  "头痛": "Đau đầu",
+  "疲惫": "Mệt mỏi",
+  "胸胀": "Căng ngực",
+  "腹胀": "Đầy bụng",
+  "失眠": "Mất ngủ",
+  "食欲变化": "Thay đổi khẩu vị",
+  "怕冷": "Dễ thấy lạnh",
+  "想喝热的": "Muốn uống đồ ấm",
+  "平静": "Bình tĩnh",
+  "敏感": "Nhạy cảm",
+  "低落": "Buồn",
+  "烦躁": "Cáu gắt",
+  "有精神": "Có năng lượng",
+  "想被陪伴": "Muốn có người bên cạnh"
+}
+
+export function viLabel(label: string): string {
+  return Object.hasOwn(labels, label) ? labels[label as keyof typeof labels] : label
+}

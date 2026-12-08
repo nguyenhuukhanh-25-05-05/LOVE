@@ -1,0 +1,16 @@
+.env
+.env.*
+!.env.example
+uploads/
+dist/
+dist-vercel/
+dist-server/
+.dev-logs/
+coverage/
+output/
+db.backup-*.json
+db.json
+.codex/
+.impeccable/
+.trae/
+*.log
