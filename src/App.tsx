@@ -402,7 +402,8 @@ export default function App() {
   }, [])
 
   useEffect(() => {
-    if (!user) return
+    if (!user?.partnerId) return
+    let cancelled = false
 
     const fetchData = async () => {
       setInitialDataLoading(true)
@@ -431,26 +432,16 @@ export default function App() {
           albumService.getOverview(),
           coupleService.get(),
           ratingService.getTodayStatus(),
-          user.partnerId ? menuService.getDishes() : Promise.resolve([]),
-          user.partnerId ? mealOrderService.getToday() : Promise.resolve(null),
-          user.partnerId ? kitchenService.getRecipes() : Promise.resolve([]),
-          user.partnerId
-            ? kitchenService.getShoppingList(
-                new Date().toISOString().slice(0, 10)
-              )
-            : Promise.resolve(null),
-          user.partnerId ? kitchenService.getCheckins() : Promise.resolve([]),
-          user.partnerId
-            ? periodService.getAll()
-            : Promise.resolve({
-                records: [],
-                logs: [],
-                summary: null,
-                settings: null
-              }),
-          user.partnerId ? checkInService.getStatus() : Promise.resolve(null),
-          user.partnerId ? pointService.getOverview() : Promise.resolve(null)
+          menuService.getDishes(),
+          mealOrderService.getToday(),
+          kitchenService.getRecipes(),
+          kitchenService.getShoppingList(new Date().toISOString().slice(0, 10)),
+          kitchenService.getCheckins(),
+          periodService.getAll(),
+          checkInService.getStatus(),
+          pointService.getOverview()
         ])
+        if (cancelled) return
         setDiaries(diaryData)
         setTodos(todoData)
         setMessages(messageData)
@@ -470,16 +461,18 @@ export default function App() {
         if (checkInStatusData) setCheckInStatus(checkInStatusData)
         if (pointOverviewData) setPointOverview(pointOverviewData)
       } catch (error) {
+        if (cancelled) return
         console.error('Failed to fetch data:', error)
         showToast(
           error instanceof Error ? error.message : 'Tải dữ liệu không thành công, vui lòng thử lại sau',
           'error'
         )
       } finally {
-        setInitialDataLoading(false)
+        if (!cancelled) setInitialDataLoading(false)
       }
     }
     fetchData()
+    return () => { cancelled = true }
   }, [showToast, user])
 
   useEffect(() => {
@@ -525,7 +518,7 @@ export default function App() {
   }, [periodSettings, periodSummary, refreshTodos, showToast, user])
 
   usePolling(refreshMessages, {
-    enabled: Boolean(user && currentPage === 'messages'),
+    enabled: Boolean(user?.partnerId && currentPage === 'messages'),
     intervalMs: 3000
   })
 
@@ -541,7 +534,7 @@ export default function App() {
   }, [user])
 
   const checkNotifications = useCallback(async () => {
-    if (!user) return
+    if (!user?.partnerId) return
     try {
       await notificationListService.check()
       await loadNotifications()
@@ -551,22 +544,22 @@ export default function App() {
   }, [loadNotifications, user])
 
   usePolling(checkNotifications, {
-    enabled: Boolean(user),
+    enabled: Boolean(user?.partnerId),
     intervalMs: 60000
   })
 
   usePolling(refreshCheckIn, {
-    enabled: Boolean(user),
+    enabled: Boolean(user?.partnerId),
     intervalMs: 30000
   })
 
   usePolling(refreshPoints, {
-    enabled: Boolean(user),
+    enabled: Boolean(user?.partnerId),
     intervalMs: 30000
   })
 
   useEffect(() => {
-    if (!user) return
+    if (!user?.partnerId) return
 
     const refreshCurrentPage = async () => {
       try {

@@ -2403,8 +2403,7 @@ router.post('/ai/generate', authenticate, async (req, res) => {
 
 router.get('/couple', authenticate, async (req, res) => {
   const currentUser = (req as AuthenticatedRequest).user
-  if (!currentUser.partnerId)
-    return res.status(404).json({ message: 'Không tìm thấy mối quan hệ nào' })
+  if (!currentUser.partnerId) return res.json(null)
   const couple = await findCurrentCouple(currentUser.id)
   res.json(serializeCouple(couple))
 })
@@ -2645,14 +2644,10 @@ router.delete('/notifications/:id', authenticate, async (req, res) => {
 // Tự kiểm tra và tạo lời nhắc cho ngày kỷ niệm, điểm danh hằng ngày và việc cần làm.
 router.post('/notifications/check', authenticate, async (req, res) => {
   const currentUser = (req as AuthenticatedRequest).user
-  if (!currentUser.partnerId) {
-    return res.status(404).json({ message: 'Không tìm thấy mối quan hệ nào' })
-  }
+  if (!currentUser.partnerId) return res.json({ created: [] })
 
   const couple = await findCurrentCouple(currentUser.id)
-  if (!couple) {
-    return res.status(404).json({ message: 'Không tìm thấy mối quan hệ' })
-  }
+  if (!couple) return res.json({ created: [] })
 
   const now = new Date()
   const today = new Date(now)
