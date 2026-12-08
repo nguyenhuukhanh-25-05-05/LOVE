@@ -1,3 +1,5 @@
+import { TOMATO_EGG_IMAGE } from '../lib/presetImages.js';
+
 const URL_PREFIX_RE = /^[a-z][a-z0-9+.-]*:\/\//i;
 const WINDOWS_ABSOLUTE_RE = /^[a-z]:[\\/]/i;
 const POSIX_ABSOLUTE_RE = /^\/(?!uploads\/|users\/)/i;
@@ -24,6 +26,7 @@ export function normalizeImageKey(value: unknown) {
   if (typeof value !== "string") return "";
   const trimmed = value.trim();
   if (!trimmed) return "";
+  if (trimmed === TOMATO_EGG_IMAGE) return trimmed;
   if (/^(data|blob):/i.test(trimmed)) return "";
   if (WINDOWS_ABSOLUTE_RE.test(trimmed) || POSIX_ABSOLUTE_RE.test(trimmed)) return "";
 

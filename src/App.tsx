@@ -1095,7 +1095,7 @@ export default function App() {
         </div>
 
         <div
-          className={`app-shell w-full bg-gradient-to-b from-[var(--theme-bg)] via-[var(--theme-bg-light)] to-[var(--theme-50)] overflow-hidden relative shadow-2xl font-sans sm:border-[8px] border-white/80 ${isBound ? 'max-w-md md:max-w-[1800px] md:grid md:grid-cols-[260px_minmax(0,1fr)] md:rounded-[2rem] md:border md:bg-white/64 md:backdrop-blur-2xl xl:grid-cols-[300px_minmax(0,1fr)_390px]' : 'max-w-md sm:rounded-[3rem] flex flex-col'}`}
+          className={`app-shell w-full bg-gradient-to-b from-[var(--theme-bg)] via-[var(--theme-bg-light)] to-[var(--theme-50)] overflow-hidden relative shadow-2xl font-sans sm:border-[8px] border-white/80 ${isBound ? 'max-w-md md:max-w-[1800px] md:grid md:grid-cols-[240px_minmax(0,1fr)] md:rounded-[2rem] md:border md:bg-white/64 md:backdrop-blur-2xl 2xl:grid-cols-[260px_minmax(0,1fr)_300px]' : 'max-w-md sm:rounded-[3rem] flex flex-col'}`}
         >
           {isBound && (
             <aside className="hidden min-h-0 flex-col border-r border-white/70 bg-white/55 px-4 py-5 md:flex">
@@ -1173,7 +1173,7 @@ export default function App() {
 
           {/* Main Content Area */}
           <main
-            className={`relative h-full min-h-0 flex-1 overflow-y-auto scrollbar-hide md:col-start-2 md:min-w-0 ${currentPage === 'messages' ? 'xl:col-end-4' : ''}`}
+            className={`relative h-full min-h-0 flex-1 overflow-y-auto scrollbar-hide md:col-start-2 md:min-w-0 ${currentPage === 'messages' ? '2xl:col-end-4' : ''}`}
           >
             <AnimatePresence mode="wait">
               <motion.div
@@ -1190,7 +1190,7 @@ export default function App() {
           </main>
 
           {isBound && currentPage !== 'messages' && (
-            <aside className="hidden min-h-0 overflow-y-auto border-l border-white/70 bg-white/45 px-5 py-5 scrollbar-hide xl:block">
+            <aside className="hidden min-h-0 overflow-y-auto border-l border-white/70 bg-white/45 px-5 py-5 scrollbar-hide 2xl:block">
               <section className="rounded-[1.75rem] bg-gradient-to-br from-pink-400 to-purple-400 p-5 text-on-accent shadow-xl shadow-accent/20">
                 <div className="flex items-center justify-between gap-3">
                   <h2 className="text-xl font-black leading-tight">Tổng quan</h2>

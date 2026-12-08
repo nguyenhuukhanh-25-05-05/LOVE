@@ -1,3 +1,5 @@
+import { TOMATO_EGG_IMAGE } from './presetImages';
+
 export type ImageProvider = 'upyun' | 'aliyun' | 'tencent' | 'cloudinary' | 'imagekit' | 'local';
 export type ImageCrop = 'square' | 'cover' | 'contain';
 
@@ -96,6 +98,7 @@ export function isTransformableImage(src?: string | null) {
   if (import.meta.env.VITE_PRIVATE_MEDIA) return false;
   if (!src) return false;
   const value = src.trim();
+  if (value === TOMATO_EGG_IMAGE) return false;
   if (!value || RAW_SCHEMES.test(value) || isVideoLike(value) || isSvgLike(value)) return false;
   return !isThirdPartyUrl(value);
 }
@@ -179,6 +182,7 @@ function transformUrl(url: string, options: ImageUrlOptions) {
 
 export function buildImageUrl(src?: string | null, options: ImageUrlOptions = {}) {
   if (!src) return '';
+  if (src.trim() === TOMATO_EGG_IMAGE) return TOMATO_EGG_IMAGE;
   if (!isTransformableImage(src)) {
     return RAW_SCHEMES.test(src) || isThirdPartyUrl(src) ? src : sourceUrl(src);
   }

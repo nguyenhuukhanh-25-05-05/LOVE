@@ -380,7 +380,7 @@ export default function Home({
     },
     {
       id: 'todo',
-      title: pendingTodos.length > 0 ? 'Hoàn thành một điều ước' : 'Đã hoàn thành mọi điều ước',
+      title: pendingTodos.length > 0 ? 'Hoàn thành một điều ước' : 'Thêm điều muốn làm',
       description:
         pendingTodos.length > 0
           ? `Còn ${pendingTodos.length} việc: ${pendingTodos[0].title}`
@@ -501,7 +501,7 @@ export default function Home({
       id: 'ai',
       icon: Sparkles,
       label: 'AI',
-      title: loveAiOpen ? 'đóng' : 'Đặt một câu hỏi',
+      title: loveAiOpen ? 'Đóng' : 'Hỏi trợ lý',
       onClick: () => setLoveAiOpen((open) => !open)
     }
   ]
@@ -598,7 +598,7 @@ export default function Home({
   }
 
   return (
-    <div className="px-6 py-8 lg:px-8 lg:py-7">
+    <div className="@container min-w-0 px-4 py-6 sm:px-6 lg:px-8 lg:py-7">
       {/* Header */}
       <header className="mb-8 flex items-center justify-between lg:hidden">
         <div className="flex items-center gap-2">
@@ -644,8 +644,8 @@ export default function Home({
         </div>
       </header>
 
-      <div className="lg:grid lg:grid-cols-[minmax(0,1.08fr)_minmax(320px,0.92fr)] lg:items-start lg:gap-6">
-        <div className="lg:min-w-0">
+      <div className="grid min-w-0 gap-4 @min-[46rem]:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] @min-[46rem]:items-start @min-[46rem]:gap-6">
+        <div className="min-w-0">
           {/* Couple Card */}
           <section className="mb-5 lg:mb-6">
             <div className="relative h-[210px] overflow-hidden rounded-[30px] bg-gradient-to-br from-pink-100 via-white to-amber-100 shadow-lg shadow-pink-100/50 lg:h-[300px] lg:rounded-[34px]">
@@ -693,7 +693,9 @@ export default function Home({
                   <Sparkles size={11} />
                 </div>
                 <p className="text-xl font-bold opacity-95">
-                  Ngày thứ {stats.days} bên nhau
+                  {couple?.startDate
+                    ? stats.days > 0 ? `Ngày thứ ${stats.days} bên nhau` : 'Ngày đầu bên nhau'
+                    : 'Chưa đặt ngày bắt đầu'}
                 </p>
               </div>
             </div>
@@ -850,10 +852,10 @@ export default function Home({
                 <span className="block text-[10px] font-black text-on-accent/60">
                   {primaryFocus.label}
                 </span>
-                <span className="mt-0.5 block truncate text-base font-black">
+                <span className="mt-0.5 block text-base font-black wrap-break-word">
                   {primaryFocus.title}
                 </span>
-                <span className="mt-1 block truncate text-xs font-bold text-on-accent/70">
+                <span className="mt-1 block text-xs font-bold text-on-accent/80 wrap-break-word">
                   {primaryFocus.detail}
                 </span>
               </span>
@@ -885,7 +887,7 @@ export default function Home({
                     <p className="mt-2 text-[10px] font-black text-gray-400">
                       {action.label}
                     </p>
-                    <p className="mt-0.5 truncate text-xs font-black text-gray-800">
+                    <p className="mt-0.5 text-xs font-black text-gray-800 wrap-break-word">
                       {action.title}
                     </p>
                   </button>
@@ -1049,7 +1051,7 @@ export default function Home({
             </section>
           )}
         </div>
-        <div className="lg:min-w-0">
+        <div className="min-w-0">
           {/* Anniversary & Quick Links */}
           <div className="grid grid-cols-2 gap-4 mb-6">
             <button
@@ -1073,7 +1075,7 @@ export default function Home({
                 <span className="text-[10px] font-bold text-purple-600 uppercase tracking-wider">
                   Kỷ niệm tiếp theo
                 </span>
-                <p className="mt-1 line-clamp-1 text-sm font-black text-gray-800">
+                <p className="mt-1 text-sm font-bold leading-snug text-gray-800 wrap-break-word">
                   {nearestAnniversary?.title || 'Chưa có ghi chép'}
                 </p>
                 {nearestAnniversary ? (
@@ -1125,7 +1127,7 @@ export default function Home({
                 <span className="text-[10px] font-bold text-pink-600 uppercase tracking-wider">
                   100 điều cùng làm
                 </span>
-                <p className="mt-1 line-clamp-1 text-sm font-black text-gray-800">
+                <p className="mt-1 text-sm font-bold leading-snug text-gray-800 wrap-break-word">
                   {nextTodo
                     ? nextTodo.title
                     : todos.length > 0
@@ -1156,24 +1158,21 @@ export default function Home({
 
           {/* Daily Love Checklist */}
           <section className="mb-6">
-            <div className="flex items-end justify-between gap-3 mb-4">
-              <div>
-                <h2 className="text-base font-bold text-gray-800 flex items-center gap-2">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+              <div className="flex min-w-0 items-center gap-2">
+                <h2 className="text-base font-bold leading-tight text-gray-800">
                   Việc cùng làm hôm nay
-                  <span className="rounded-full bg-pink-100 px-2 py-0.5 text-[10px] font-black text-pink-600">
-                    {completedLoveTasks}/{dailyLoveTasks.length}
-                  </span>
                 </h2>
-                <p className="mt-1 text-[10px] font-bold text-gray-400">
-                  Đó không phải là một việc cần làm thông thường, đó là một sự tương tác nhỏ có thể cùng nhau hoàn thành ngay hôm nay
-                </p>
+                <span className="shrink-0 rounded-full bg-pink-100 px-2 py-0.5 text-xs font-bold text-pink-700">
+                  {completedLoveTasks}/{dailyLoveTasks.length}
+                </span>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex max-w-full flex-wrap items-center gap-2">
                 <button
                   type="button"
                   aria-label="Mở thông báo"
                   onClick={handleNotifOpen}
-                  className="relative flex h-9 w-9 items-center justify-center rounded-xl border border-gray-100 bg-white text-gray-500 shadow-sm hover:bg-gray-50 transition-colors"
+                  className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-gray-100 bg-white text-gray-600 shadow-sm transition-colors hover:bg-gray-50"
                 >
                   <Bell size={16} />
                   {unreadCount > 0 && (
@@ -1183,14 +1182,15 @@ export default function Home({
                   )}
                 </button>
                 <button
+                  type="button"
                   onClick={() => onNavigate('todo')}
-                  className="flex min-h-10 shrink-0 items-center gap-1 rounded-full bg-white/70 px-3 text-[10px] font-bold uppercase tracking-widest text-pink-500"
+                  className="flex min-h-10 items-center gap-1 rounded-full bg-white/80 px-3 text-xs font-bold text-pink-700"
                 >
-                  thư viện mong muốn <ChevronRight size={12} />
+                  100 điều <ChevronRight size={14} />
                 </button>
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))] gap-3">
               {dailyLoveTasks.map((task, index) => {
                 const Icon = task.icon
                 return (
@@ -1202,9 +1202,9 @@ export default function Home({
                     transition={{ delay: index * 0.04 }}
                     whileTap={{ scale: 0.98 }}
                     onClick={task.onClick}
-                    className="min-h-[132px] rounded-3xl border border-white/60 bg-white/65 p-3 text-left shadow-sm backdrop-blur-sm transition-colors hover:bg-white/80"
+                    className="flex min-w-0 flex-col rounded-3xl border border-white/60 bg-white/75 p-3.5 text-left shadow-sm transition-colors hover:bg-white"
                   >
-                    <div className="flex items-start justify-between gap-2">
+                    <div className="flex w-full items-start justify-between gap-2">
                       <div
                         className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl ${task.color}`}
                       >
@@ -1216,14 +1216,14 @@ export default function Home({
                         </span>
                       )}
                     </div>
-                    <p className="mt-3 truncate text-sm font-black text-gray-800">
+                    <p className="mt-3 text-sm font-bold leading-snug text-gray-800 wrap-break-word">
                       {task.title}
                     </p>
-                    <p className="mt-1 line-clamp-2 min-h-[30px] text-[10px] font-bold leading-relaxed text-gray-400">
+                    <p className="mt-1 mb-3 text-xs leading-relaxed text-gray-600 wrap-break-word">
                       {task.description}
                     </p>
                     <span
-                      className={`mt-3 inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-black ${task.done ? 'bg-gray-100 text-gray-500' : 'bg-accent text-on-accent'}`}
+                      className={`mt-auto inline-flex items-center gap-1 self-start rounded-full px-2.5 py-1 text-xs font-bold ${task.done ? 'bg-gray-100 text-gray-600' : 'bg-accent text-on-accent'}`}
                     >
                       {task.actionLabel}
                       <ChevronRight size={12} />
@@ -1242,7 +1242,7 @@ export default function Home({
             <motion.div
               initial={{ y: 20, opacity: 0 }}
               animate={{ y: 0, opacity: 1 }}
-              className="bg-white/60 backdrop-blur-md rounded-[32px] p-6 border border-white shadow-sm overflow-hidden"
+              className="overflow-hidden rounded-[32px] border border-white bg-white/60 p-4 shadow-sm sm:p-5"
             >
               <div className="flex items-center justify-between mb-4">
                 <div className="flex items-center gap-2">
@@ -1269,7 +1269,7 @@ export default function Home({
                       : 'Chỉ số hạnh phúc của chúng ta ngày nay là gì?'}
                   </p>
                 </div>
-                <div className="flex items-center justify-center gap-2 py-2">
+                <div className="mx-auto grid max-w-64 grid-cols-5 gap-1 py-2">
                   {[1, 2, 3, 4, 5].map((star) => (
                     <motion.button
                       key={star}
@@ -1277,10 +1277,10 @@ export default function Home({
                       whileTap={{ scale: 0.9 }}
                       onClick={() => setRatingScore(star)}
                       disabled={submitting}
-                      className={`p-2 rounded-xl transition-all disabled:opacity-60 ${ratingScore >= star ? 'text-pink-500' : 'text-gray-200 hover:text-pink-200'}`}
+                      className={`flex min-w-0 items-center justify-center rounded-xl p-1.5 transition-all disabled:opacity-60 ${ratingScore >= star ? 'text-pink-500' : 'text-gray-300 hover:text-pink-300'}`}
                     >
                       <Heart
-                        size={32}
+                        size={28}
                         className={
                           ratingScore >= star
                             ? 'fill-current'
@@ -1297,7 +1297,7 @@ export default function Home({
                     onChange={(e) => setRatingNote(e.target.value)}
                     placeholder="Để lại một tin nhắn bí mật cho ngày hôm nay..."
                     disabled={submitting}
-                    className="flex-1 bg-white/80 border border-gray-100 rounded-xl px-4 py-2 text-xs font-bold text-gray-600 placeholder:text-gray-300 focus:ring-2 focus:ring-pink-100 focus:border-transparent outline-none transition-all disabled:opacity-60"
+                    className="min-w-0 flex-1 rounded-xl border border-gray-100 bg-white/80 px-3 py-2 text-xs font-bold text-gray-600 outline-none placeholder:text-gray-400 focus:border-transparent focus:ring-2 focus:ring-pink-100 disabled:opacity-60"
                   />
                   <motion.button
                     whileTap={{ scale: 0.95 }}

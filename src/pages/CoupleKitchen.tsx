@@ -41,12 +41,39 @@ import { AppImage } from '../components/AppImage'
 type KitchenTab = 'recipes' | 'shopping' | 'checkins' | 'ticket'
 const KITCHEN_TABS = [
   { id: 'recipes', label: 'Công thức', icon: ChefHat },
-  { id: 'shopping', label: 'Mua đồ tạp hóa', icon: ShoppingBasket },
-  { id: 'checkins', label: 'Check-in', icon: Camera },
-  { id: 'ticket', label: 'biên lai', icon: ReceiptText }
+  { id: 'shopping', label: 'Đi chợ', icon: ShoppingBasket },
+  { id: 'checkins', label: 'Món đã nấu', icon: Camera },
+  { id: 'ticket', label: 'Thực đơn', icon: ReceiptText }
 ]
 type RecipeAction = 'ticket'
 type RecipeFormMode = 'create' | 'edit' | 'copy'
+
+function RecipePhoto({ recipe, detail = false }: { recipe: KitchenRecipe; detail?: boolean }) {
+  const [failed, setFailed] = useState(false)
+
+  if (!recipe.imageUrl || failed) {
+    return (
+      <div className="flex h-full w-full flex-col items-center justify-center gap-1 bg-rose-50 px-2 text-center text-gray-500">
+        <ChefHat size={detail ? 36 : 24} aria-hidden="true" className="text-rose-300" />
+        <span className="text-xs font-medium">{failed ? 'Không tải được ảnh' : 'Chưa có ảnh'}</span>
+      </div>
+    )
+  }
+
+  return (
+    <AppImage
+      src={recipe.imageUrl}
+      alt={recipe.title}
+      width={detail ? 960 : 720}
+      height={detail ? 640 : 480}
+      crop="cover"
+      sizes={detail ? '(min-width: 640px) 480px, 100vw' : '(min-width: 768px) 33vw, 50vw'}
+      className="h-full w-full object-cover"
+      referrerPolicy="no-referrer"
+      onError={() => setFailed(true)}
+    />
+  )
+}
 
 interface RecipeFormState {
   title: string
@@ -537,10 +564,10 @@ export default function CoupleKitchen({
     setRecipeActionPending(recipe.id, 'ticket', true)
     try {
       await onAddOrderItem(recipeToTicketDish(recipe))
-      showToast('Đã được thêm vào vé ngày hôm nay', 'success')
+      showToast('Đã thêm món vào thực đơn hôm nay', 'success')
     } catch (error) {
       showToast(
-        error instanceof Error ? error.message : 'Không thể tham gia vé, vui lòng thử lại sau.',
+        error instanceof Error ? error.message : 'Không thể thêm món. Vui lòng thử lại.',
         'error'
       )
     } finally {
@@ -835,7 +862,7 @@ export default function CoupleKitchen({
         {activeTab === 'recipes' && (
           <>
             <div className="flex items-center gap-2">
-              <div className="relative flex-1">
+              <div className="relative min-w-0 flex-1">
                 <Search
                   size={14}
                   className="absolute left-3 top-1/2 -translate-y-1/2 text-rose-300"
@@ -843,7 +870,7 @@ export default function CoupleKitchen({
                 <input
                   value={query}
                   onChange={(event) => setQuery(event.target.value)}
-                  placeholder="Tìm kiếm công thức nấu ăn hoặc danh mục"
+                  placeholder="Tìm món hoặc danh mục"
                   className="w-full rounded-xl border border-white/80 bg-white/85 py-2 pl-9 pr-3 text-xs font-bold text-gray-700 shadow-sm outline-none placeholder:text-gray-300 focus:ring-2 focus:ring-rose-100"
                 />
               </div>
@@ -867,13 +894,12 @@ export default function CoupleKitchen({
                 {busy
                   ? 'Đang tạo'
                   : selectedRecipeIds.length > 0
-                    ? `Mua đồ tạp hóa (${selectedRecipeIds.length})`
-                    : 'Tạo mua sắm hàng tạp hóa'}
+                    ? `Đi chợ (${selectedRecipeIds.length})`
+                    : 'Lập danh sách đi chợ'}
               </button>
             </div>
 
-            {/* Horizontal Category Strip */}
-            <div className="mt-3 flex gap-1.5 overflow-x-auto pb-1 scrollbar-hide">
+            <div className="mt-3 flex flex-wrap gap-1.5 pb-1">
               {categories.map((category) => {
                 const active = activeCategory === category
                 return (
@@ -898,7 +924,7 @@ export default function CoupleKitchen({
       </header>
 
       {activeTab === 'recipes' && (
-        <main className="min-w-0 flex-1 overflow-y-auto px-4 pb-36 pt-4 scrollbar-hide lg:pb-24">
+        <main className="@container min-w-0 flex-1 overflow-y-auto px-4 pb-36 pt-4 scrollbar-hide lg:pb-24">
           {isLoading && recipes.length === 0 && (
             <div className="flex h-60 flex-col items-center justify-center rounded-[28px] bg-white/80 text-gray-400 shadow-sm ring-1 ring-white/80">
               <div className="mb-3 h-12 w-12 animate-pulse rounded-2xl bg-rose-100" />
@@ -908,7 +934,7 @@ export default function CoupleKitchen({
             </div>
           )}
 
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 pb-32">
+          <div className="grid grid-cols-1 gap-3 pb-32 @min-[20rem]:grid-cols-2 @min-[40rem]:grid-cols-3 @min-[56rem]:grid-cols-4">
             {filteredRecipes.map((recipe) => {
               const isSelected = selectedRecipeIds.includes(recipe.id)
               return (
@@ -918,37 +944,16 @@ export default function CoupleKitchen({
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
                   className={cn(
-                    'group relative flex flex-col cursor-pointer transition-all duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] active:scale-[0.98] overflow-hidden border',
+                    'group relative flex min-w-0 cursor-pointer flex-col overflow-hidden rounded-[24px] border transition-colors',
                     isSelected
-                      ? 'rounded-[24px] bg-rose-50/50 border-rose-300 shadow-md shadow-rose-100/30 scale-[1.02]'
-                      : 'rounded-[24px] bg-white/95 border-white/80 shadow-sm hover:shadow-md hover:scale-[1.02] hover:bg-white'
+                      ? 'border-rose-300 bg-rose-50/50 shadow-md shadow-rose-100/30'
+                      : 'border-white/80 bg-white/95 shadow-sm hover:border-rose-100 hover:bg-white'
                   )}
                   onClick={() => setDetailRecipeId(recipe.id)}
                 >
                   {/* Image container stretches edge-to-edge */}
-                  <div className="relative h-28 sm:h-36 lg:h-40 w-full overflow-hidden bg-rose-50/40 shrink-0">
-                    {recipe.imageUrl ? (
-                      <AppImage
-                        src={recipe.imageUrl}
-                        alt={recipe.title}
-                        className="h-full w-full object-cover transition-transform duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] group-hover:scale-105"
-                        width={720}
-                        height={480}
-                        crop="cover"
-                        sizes="(min-width: 1024px) 33vw, 100vw"
-                        referrerPolicy="no-referrer"
-                      />
-                    ) : (
-                      <div className="flex h-full w-full flex-col items-center justify-center bg-gradient-to-br from-rose-50/40 via-white to-amber-50/40 text-center">
-                        <ChefHat
-                          size={22}
-                          className="text-rose-200"
-                        />
-                        <span className="text-[10px] font-black text-gray-400 mt-1">
-                          Chưa có hình ảnh nào
-                        </span>
-                      </div>
-                    )}
+                  <div key={recipe.imageUrl} className="relative aspect-[4/3] w-full shrink-0 overflow-hidden bg-rose-50/40">
+                    <RecipePhoto recipe={recipe} />
 
                     {/* Shadow overlay */}
                     <div className="absolute inset-0 bg-[linear-gradient(to_top,rgba(0,0,0,0.3)_0%,rgba(0,0,0,0)_60%)] pointer-events-none" />
@@ -966,7 +971,7 @@ export default function CoupleKitchen({
                           ? 'bg-gradient-to-r from-rose-500 to-pink-500 text-white shadow-md shadow-rose-200/50 scale-105'
                           : 'bg-black/25 text-white/90 border border-white/30 backdrop-blur-[2px] hover:bg-black/35 hover:border-white/50'
                       )}
-                      aria-label="Chọn để tạo ra hàng tạp hóa"
+                      aria-label="Chọn món để lập danh sách đi chợ"
                     >
                       <Check
                         size={10}
@@ -975,8 +980,8 @@ export default function CoupleKitchen({
                     </button>
 
                     {/* Category label badge on image */}
-                    <div className="absolute bottom-3 left-3 pointer-events-none">
-                      <span className="rounded-full bg-white/25 px-2.5 py-0.5 text-[9px] font-black uppercase tracking-wider text-white backdrop-blur-[4px] border border-white/10">
+                    <div className="pointer-events-none absolute right-2 bottom-2 left-2">
+                      <span className="inline-block rounded-full bg-black/55 px-2 py-1 text-[10px] font-bold leading-tight text-white">
                         {viLabel(recipe.category || '家常')}
                       </span>
                     </div>
@@ -984,8 +989,8 @@ export default function CoupleKitchen({
 
                   {/* Card Content Core */}
                   <div className="p-3.5 flex flex-col flex-1 min-w-0">
-                    <div className="flex items-center justify-between gap-2 min-w-0">
-                      <h2 className="text-sm sm:text-base font-black leading-tight text-gray-900 truncate group-hover:text-rose-500 transition-colors flex-1">
+                    <div className="flex min-w-0 items-start justify-between gap-1.5">
+                      <h2 className="min-w-0 flex-1 text-sm font-bold leading-snug text-gray-900 wrap-break-word sm:text-base">
                         {recipe.title}
                       </h2>
                       <button
@@ -1010,8 +1015,8 @@ export default function CoupleKitchen({
                     </div>
 
                     {/* Metadata & Quick Actions Row */}
-                    <div className="mt-3.5 flex items-center justify-between gap-2">
-                      <span className="text-[11px] sm:text-xs font-bold text-gray-400 truncate">
+                    <div className="mt-auto flex flex-wrap items-center justify-between gap-x-2 gap-y-2 pt-3">
+                      <span className="text-xs font-medium text-gray-600">
                         {recipe.cookTime || 20} phút ·{' '}
                         {viLabel(recipe.difficulty || '简单')}
                       </span>
@@ -1027,7 +1032,7 @@ export default function CoupleKitchen({
                       >
                         {isRecipeActionPending(recipe.id, 'ticket')
                           ? '...'
-                          : '+ biên nhận'}
+                          : '+ Thêm món'}
                       </button>
                     </div>
                   </div>
@@ -1654,30 +1659,9 @@ export default function CoupleKitchen({
       <AnimatePresence>
         {detailRecipe && (
           <Modal onClose={closeDetailRecipeModal}>
-            <div className="relative -mx-7 -mt-7 mb-5 h-48 bg-rose-50 overflow-hidden rounded-t-[32px]">
-              {detailRecipe.imageUrl ? (
-                <AppImage
-                  src={detailRecipe.imageUrl}
-                  alt={detailRecipe.title}
-                  className="h-full w-full object-cover"
-                  width={960}
-                  height={640}
-                  crop="cover"
-                  sizes="(min-width: 640px) 480px, 100vw"
-                  referrerPolicy="no-referrer"
-                />
-              ) : (
-                <div className="flex h-full w-full flex-col items-center justify-center bg-gradient-to-br from-rose-50 via-white to-amber-50 text-center">
-                  <ChefHat
-                    size={36}
-                    className="text-rose-200"
-                  />
-                  <span className="text-xs font-black text-gray-400 mt-1">
-                    Chưa có hình ảnh nào
-                  </span>
-                </div>
-              )}
-              <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/10 to-transparent" />
+            <div key={detailRecipe.imageUrl} className="relative -mx-7 -mt-7 mb-5 h-48 bg-rose-50 overflow-hidden rounded-t-[32px]">
+              <RecipePhoto recipe={detailRecipe} detail />
+              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/30 to-transparent" />
 
               {/* Floating buttons in detail modal */}
               <button

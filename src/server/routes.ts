@@ -14,6 +14,7 @@ import { chatWithAi, AiError } from './ai.js'
 import { env } from './config.js'
 import { prisma } from './db.js'
 import { normalizeImageKey, normalizeImageKeyArray } from './imageKey.js'
+import { TOMATO_EGG_IMAGE } from '../lib/presetImages.js'
 import {
   authenticate,
   authenticateMedia,
@@ -129,8 +130,7 @@ const MENU_PRESET_DISHES = [
     name: 'Trứng xào cà chua',
     category: '家常',
     description: 'Cà chua chua ngọt bọc trứng mềm, đơn giản nhưng không bao giờ sai.',
-    imageUrl:
-      'https://images.unsplash.com/photo-1590412200988-a436bb705300?auto=format&fit=crop&w=420&q=80',
+    imageUrl: TOMATO_EGG_IMAGE,
     isPreset: true
   },
   {
@@ -258,8 +258,7 @@ const KITCHEN_PRESET_RECIPES = [
     title: 'Trứng xào cà chua',
     category: '家常快手',
     summary: 'Cà chua chua ngọt và trứng mềm, một bữa tối an toàn có thể hoàn thành chỉ trong mười phút.',
-    imageUrl:
-      'https://images.unsplash.com/photo-1590412200988-a436bb705300?auto=format&fit=crop&w=720&q=80',
+    imageUrl: TOMATO_EGG_IMAGE,
     difficulty: '简单',
     cookTime: 15,
     servings: 2,
