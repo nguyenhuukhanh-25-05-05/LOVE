@@ -121,6 +121,22 @@ const HASH_ROUTABLE_PAGES: PageType[] = [
 
 const HASH_ROUTABLE_PAGE_SET = new Set<PageType>(HASH_ROUTABLE_PAGES)
 
+const PAGE_TITLES: Record<PageType, string> = {
+  home: 'Trang chủ',
+  anniversaries: 'Ngày kỷ niệm',
+  diary: 'Nhật ký',
+  todo: '100 điều muốn làm',
+  album: 'Album ảnh',
+  messages: 'Tin nhắn',
+  profile: 'Trang cá nhân',
+  binding: 'Ghép đôi',
+  menu: 'Đặt món',
+  kitchen: 'Căn bếp',
+  period: 'Theo dõi chu kỳ',
+  admin: 'Quản trị',
+  checkin: 'Điểm danh'
+}
+
 function pageToHash(page: PageType) {
   return `#/${HASH_ROUTABLE_PAGE_SET.has(page) ? page : 'home'}`
 }
@@ -182,6 +198,14 @@ export default function App() {
   const [checkInStatus, setCheckInStatus] = useState<CheckInStatus | null>(null)
   const [pointOverview, setPointOverview] = useState<PointOverview | null>(null)
   const [isStoreOpen, setIsStoreOpen] = useState(false)
+
+  const pageTitle = !authLoading && user
+    ? PAGE_TITLES[user.partnerId ? currentPage : 'binding']
+    : undefined
+
+  useEffect(() => {
+    if (pageTitle) document.title = pageTitle
+  }, [pageTitle])
 
   useEffect(() => {
     if (!isKnownHashRoute()) {

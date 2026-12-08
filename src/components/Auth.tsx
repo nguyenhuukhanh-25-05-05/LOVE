@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Heart, Mail, Lock, User, Sparkles, ArrowRight } from 'lucide-react';
 import { authService } from '../services/api';
@@ -15,6 +15,10 @@ export default function Auth({ onSuccess }: AuthProps) {
   const [username, setUsername] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    document.title = isLogin ? 'Đăng nhập' : 'Đăng ký tài khoản';
+  }, [isLogin]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
