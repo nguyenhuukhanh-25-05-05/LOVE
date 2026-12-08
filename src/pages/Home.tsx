@@ -124,12 +124,6 @@ function momentTimeLabel(value?: string | null) {
   return `${Math.max(2, Math.floor(diffMs / (24 * 60 * 60 * 1000)))} ngày trước`
 }
 
-function formatShortDate(value?: string) {
-  if (!value) return '--'
-  const [, month, day] = value.split('-')
-  return `${month}/${day}`
-}
-
 export default function Home({
   user,
   onNavigate,
@@ -323,12 +317,6 @@ export default function Home({
 
   const pendingTodos = todos.filter((t) => !t.completed)
   const completedTodoCount = todos.filter((t) => t.completed).length
-  const todoGoalTotal = 100
-  const todoProgress = Math.min(
-    100,
-    Math.round((completedTodoCount / todoGoalTotal) * 100)
-  )
-  const nextTodo = pendingTodos[0]
   const nearestAnniversary = useMemo(() => {
     if (anniversaries.length === 0) return null
     return [...anniversaries].sort(
@@ -338,170 +326,74 @@ export default function Home({
   const anniversaryDaysLeft = nearestAnniversary
     ? getRemainingDays(nearestAnniversary.date)
     : null
-  const importantAnniversaryCount = anniversaries.filter(
-    (anniversary) => anniversary.isImportant
-  ).length
   const mealOrderQuantity =
     mealOrder?.items.reduce((sum, item) => sum + item.quantity, 0) || 0
   const photoWallItems = useMemo(() => {
     const featured = albumImages.filter((image) => image.isFeatured)
     return (featured.length > 0 ? featured : albumImages).slice(0, 4)
   }, [albumImages])
-  const scrollToRating = () => {
-    document
-      .getElementById('daily-rating')
-      ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-  }
-  const dailyLoveTasks = [
-    {
-      id: 'rating',
-      title: myRating ? 'Đã chấm điểm hôm nay' : 'Chấm điểm hôm nay',
-      description: myRating
-        ? `Bạn đã cho ${myRating.score} trái tim${partnerRating ? ', người ấy cũng đã phản hồi' : ', đang chờ người ấy phản hồi'}`
-        : 'Chọn số tim để chấm điểm ngày hôm nay',
-      icon: Heart,
-      color: 'bg-pink-100 text-pink-500',
-      done: Boolean(myRating),
-      actionLabel: myRating ? 'cập nhật' : 'Chấm điểm',
-      onClick: scrollToRating
-    },
+  const todayActions = [
     {
       id: 'kitchen',
-      title: mealOrderQuantity > 0 ? 'Đã chọn món hôm nay' : 'Vào bếp cùng nhau',
-      description:
-        mealOrderQuantity > 0
-          ? `Đã chọn ${mealOrderQuantity} phần`
-          : 'Xem công thức, lập danh sách đi chợ và lưu món đã nấu',
+      title: 'Căn bếp',
+      detail: mealOrderQuantity > 0 ? `Đã chọn ${mealOrderQuantity} phần cho hôm nay` : 'Chọn món cho hôm nay',
       icon: Utensils,
-      color: 'bg-orange-100 text-orange-500',
-      done: mealOrderQuantity > 0,
-      actionLabel: mealOrderQuantity > 0 ? 'Xem' : 'Căn bếp',
+      color: 'bg-orange-100 text-orange-600',
       onClick: () => onNavigate('kitchen')
     },
     {
       id: 'todo',
-      title: pendingTodos.length > 0 ? 'Hoàn thành một điều ước' : 'Thêm điều muốn làm',
-      description:
-        pendingTodos.length > 0
-          ? `Còn ${pendingTodos.length} việc: ${pendingTodos[0].title}`
-          : 'Thêm ý tưởng cho buổi hẹn tiếp theo',
+      title: '100 điều cùng làm',
+      detail: pendingTodos.length > 0
+        ? pendingTodos[0].title
+        : completedTodoCount > 0
+          ? `${completedTodoCount} điều đã làm · Thêm điều mới`
+          : 'Thêm điều hai bạn muốn làm',
       icon: CheckSquare,
-      color: 'bg-purple-100 text-purple-500',
-      done: pendingTodos.length === 0,
-      actionLabel: pendingTodos.length > 0 ? 'Làm ngay' : 'Thêm',
+      color: 'bg-purple-100 text-purple-600',
       onClick: () => onNavigate('todo')
     },
     {
       id: 'diary',
-      title: 'Ghi lại hôm nay',
-      description: 'Viết cảm nhận và đăng ảnh để sau này xem lại',
+      title: 'Nhật ký',
+      detail: 'Ghi lại hôm nay',
       icon: Book,
-      color: 'bg-blue-100 text-blue-500',
-      done: false,
-      actionLabel: 'Viết nhật ký',
+      color: 'bg-blue-100 text-blue-600',
       onClick: () => onNavigate('diary')
     }
   ]
-  const completedLoveTasks = dailyLoveTasks.filter((task) => task.done).length
-  const periodNeedsAttention = Boolean(
-    periodSummary?.isInPeriod ||
-    (periodSummary?.daysUntilNext !== undefined &&
-      ((periodSummary.daysUntilNext >= 0 && periodSummary.daysUntilNext <= 3) ||
-        (periodSummary.daysUntilNext < 0 && periodSummary.daysUntilNext >= -7)))
-  )
-  const periodFocus = useMemo(() => {
-    if (!periodSummary || periodRecords.length === 0) {
-      return {
-        title: 'Chưa có dữ liệu chu kỳ',
-        detail: 'Thêm ngày bắt đầu để xem dự đoán chu kỳ',
-        shortTitle: 'Chưa ghi'
-      }
-    }
-
-    if (periodSummary.isInPeriod) {
-      const currentDay = periodSummary.currentDay || 1
-      return {
-        title: `Ngày ${currentDay} của kỳ kinh`,
-        detail: `Dự kiến ${formatShortDate(periodSummary.predictedEndDate || periodSummary.latestEndDate)} sẽ kết thúc`,
-        shortTitle: `Ngày ${currentDay}`
-      }
-    }
-
-    const daysUntilNext = periodSummary.daysUntilNext ?? 0
-    if (daysUntilNext < 0) {
-      return {
-        title: `Kinh nguyệt bị trễ ${Math.abs(daysUntilNext)} ngày`,
-        detail: `Dự kiến bắt đầu vào trung bình ${formatShortDate(periodSummary.predictedStartDate)} · ${periodSummary.averageCycleDays} ngày`,
-        shortTitle: `Trì hoãn ${Math.abs(daysUntilNext)} ngày`
-      }
-    }
-    return {
-      title:
-        daysUntilNext === 0 ? 'Dự kiến bắt đầu từ hôm nay' : `Ước tính còn ${daysUntilNext} ngày nữa`,
-      detail: `${formatShortDate(periodSummary.predictedStartDate)} Bắt đầu · Trung bình ${periodSummary.averageCycleDays} ngày`,
-      shortTitle: daysUntilNext === 0 ? 'hôm nay' : `Còn ${daysUntilNext} ngày`
-    }
-  }, [periodRecords.length, periodSummary])
-  const primaryFocus = !myRating
-    ? {
-        label: 'Việc hôm nay',
-        title: 'Chấm điểm hôm nay',
-        detail: 'Chọn số tim để chia sẻ cảm nhận hôm nay',
-        icon: Heart,
-        onClick: scrollToRating
-      }
-    : periodNeedsAttention
-      ? {
-          label: 'Việc hôm nay',
-          title: periodSummary?.isInPeriod
-            ? 'Hãy chăm sóc cô ấy ngay hôm nay'
-            : periodSummary?.daysUntilNext !== undefined &&
-                periodSummary.daysUntilNext < 0
-              ? 'Kinh nguyệt bị trì hoãn'
-              : 'Kinh nguyệt sắp đến',
-          detail: periodFocus.detail,
-          icon: Calendar,
-          onClick: onOpenPeriod
-        }
-      : pendingTodos.length > 0
-        ? {
-            label: 'Việc hôm nay',
-            title: 'Hoàn thành một điều ước',
-            detail: nextTodo?.title || 'Hoàn thành một việc nhỏ hôm nay',
-            icon: CheckSquare,
-            onClick: () => onNavigate('todo')
-          }
-        : {
-            label: 'Việc hôm nay',
-            title: 'Quyết định ăn gì cùng nhau',
-            detail:
-              mealOrderQuantity > 0
-                ? `Đã có ${mealOrderQuantity} bản trong biên lai`
-                : 'Hãy vào bếp và tìm công thức cho bữa tối nay',
-            icon: Utensils,
-            onClick: () => onNavigate('kitchen')
-          }
-  const PrimaryFocusIcon = primaryFocus.icon
-  const secondaryActions = [
+  const daysUntilPeriod = periodSummary?.daysUntilNext
+  const shortcuts = [
     {
       id: 'period',
       icon: Calendar,
       label: 'Chu kỳ',
-      title: periodFocus.shortTitle,
+      title: periodRecords.length === 0 || !periodSummary
+        ? 'Chưa ghi'
+        : periodSummary.isInPeriod
+          ? `Ngày ${periodSummary.currentDay || 1} của kỳ kinh`
+          : daysUntilPeriod == null
+            ? 'Xem chu kỳ'
+            : daysUntilPeriod < 0
+              ? `Trễ ${Math.abs(daysUntilPeriod)} ngày`
+              : daysUntilPeriod === 0 ? 'Dự kiến hôm nay' : `Còn ${daysUntilPeriod} ngày`,
       onClick: onOpenPeriod
     },
     {
-      id: 'kitchen',
-      icon: Utensils,
-      label: 'Căn bếp',
-      title: mealOrderQuantity > 0 ? `${mealOrderQuantity} phần` : 'Ăn gì?',
-      onClick: () => onNavigate('kitchen')
+      id: 'anniversaries',
+      icon: Star,
+      label: 'Kỷ niệm',
+      title: nearestAnniversary?.title || 'Thêm ngày kỷ niệm',
+      detail: anniversaryDaysLeft === null
+        ? undefined
+        : anniversaryDaysLeft === 0 ? 'Hôm nay' : `Còn ${anniversaryDaysLeft} ngày`,
+      onClick: () => onNavigate('anniversaries')
     },
     {
       id: 'ai',
       icon: Sparkles,
-      label: 'AI',
-      title: loveAiOpen ? 'Đóng' : 'Hỏi trợ lý',
+      label: 'Trợ lý AI',
+      title: loveAiOpen ? 'Đóng trợ lý' : 'Hỏi trợ lý',
       onClick: () => setLoveAiOpen((open) => !open)
     }
   ]
@@ -600,7 +492,7 @@ export default function Home({
   return (
     <div className="@container min-w-0 px-4 py-6 sm:px-6 lg:px-8 lg:py-7">
       {/* Header */}
-      <header className="mb-8 flex items-center justify-between lg:hidden">
+      <header className="mb-5 flex items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <div className="w-8 h-8 bg-pink-100 rounded-full flex items-center justify-center">
             <Heart
@@ -633,7 +525,7 @@ export default function Home({
             type="button"
             aria-label="Mở tin nhắn"
             onClick={() => onNavigate('messages')}
-            className="relative flex h-11 w-11 items-center justify-center rounded-2xl border border-white/60 bg-white/70 text-gray-600 shadow-sm backdrop-blur-sm"
+            className="relative flex h-11 w-11 items-center justify-center rounded-2xl border border-white/60 bg-white/70 text-gray-600 shadow-sm backdrop-blur-sm lg:hidden"
           >
             <MessageCircle
               size={20}
@@ -647,8 +539,8 @@ export default function Home({
       <div className="grid min-w-0 gap-4 @min-[46rem]:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] @min-[46rem]:items-start @min-[46rem]:gap-6">
         <div className="min-w-0">
           {/* Couple Card */}
-          <section className="mb-5 lg:mb-6">
-            <div className="relative h-[210px] overflow-hidden rounded-[30px] bg-gradient-to-br from-pink-100 via-white to-amber-100 shadow-lg shadow-pink-100/50 lg:h-[300px] lg:rounded-[34px]">
+          <section>
+            <div className="relative h-52 overflow-hidden rounded-[30px] bg-gradient-to-br from-pink-100 via-white to-amber-100 shadow-lg shadow-pink-100/50 @min-[46rem]:h-64">
               <CoverCarousel
                 initialImages={coverCarousel}
                 onUpdateCouple={(updated) => {
@@ -656,43 +548,16 @@ export default function Home({
                   coupleService.getCoverCarousel()
                 }}
               />
-              <div className="absolute left-4 top-4 z-10 inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 text-[11px] font-black tracking-[0.16em] text-pink-500 shadow-lg shadow-gray-900/10">
-                <Heart
-                  size={15}
-                  className="fill-pink-500"
-                />
-                Đang yêu
-              </div>
               <button
+                type="button"
                 onClick={() => onNavigate('profile')}
-                className="absolute right-3 top-3 z-10 rounded-[22px] bg-white px-3.5 py-2.5 text-center shadow-lg shadow-gray-900/10 transition-transform hover:scale-105 active:scale-95"
-                title="Đổi ngày bắt đầu yêu"
+                className="absolute right-3 top-3 z-10 flex items-center gap-1.5 rounded-full bg-white/95 px-3 py-2 text-xs font-bold text-gray-800 shadow-sm"
               >
-                {couple?.startDate ? (
-                  <>
-                    <p className="text-2xl font-black leading-none text-pink-500">
-                      {stats.days}
-                    </p>
-                    <p className="mt-1 text-[10px] font-black text-gray-500">
-                      ngày
-                    </p>
-                  </>
-                ) : (
-                  <span className="flex flex-col items-center justify-center gap-1 text-pink-500">
-                    <Calendar size={16} />
-                    <span className="text-[9px] font-black">Kỷ niệm</span>
-                  </span>
-                )}
+                <Calendar size={15} className="text-pink-600" />
+                Ngày bắt đầu
               </button>
-              <div className="absolute bottom-5 left-5 right-5 z-10 text-white drop-shadow-[0_2px_4px_rgba(0,0,0,0.5)]">
-                <div className="mb-2 flex items-center gap-2 opacity-90">
-                  <Heart
-                    size={16}
-                    className="fill-current"
-                  />
-                  <Sparkles size={11} />
-                </div>
-                <p className="text-xl font-bold opacity-95">
+              <div className={`pointer-events-none absolute bottom-14 left-4 right-4 z-10 ${coverCarousel?.length ? 'text-white' : 'text-gray-800'}`}>
+                <p className="text-lg font-bold leading-snug">
                   {couple?.startDate
                     ? stats.days > 0 ? `Ngày thứ ${stats.days} bên nhau` : 'Ngày đầu bên nhau'
                     : 'Chưa đặt ngày bắt đầu'}
@@ -705,7 +570,7 @@ export default function Home({
                 <div className="flex items-center gap-2">
                   <span className="h-2 w-2 rounded-full bg-accent" />
                   <span className="text-xs font-black text-gray-800">
-                    Trạng thái hiện tại
+                    Trạng thái của hai bạn
                   </span>
                 </div>
                 <button
@@ -713,7 +578,7 @@ export default function Home({
                   onClick={() => setMomentPanelOpen(true)}
                   className="flex min-h-10 items-center rounded-full bg-pink-50 px-4 text-[10px] font-black text-pink-500"
                 >
-                  Cài đặt
+                  Cập nhật
                 </button>
               </div>
               <div className="space-y-2">
@@ -838,413 +703,20 @@ export default function Home({
             )}
           </section>
 
-          <section className="mb-6 space-y-3">
-            <motion.button
-              type="button"
-              whileTap={{ scale: 0.98 }}
-              onClick={primaryFocus.onClick}
-              className="flex w-full items-center gap-3 rounded-[26px] bg-accent p-4 text-left text-on-accent shadow-lg shadow-accent/20"
-            >
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white/20 text-on-accent">
-                <PrimaryFocusIcon size={20} />
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block text-[10px] font-black text-on-accent/60">
-                  {primaryFocus.label}
-                </span>
-                <span className="mt-0.5 block text-base font-black wrap-break-word">
-                  {primaryFocus.title}
-                </span>
-                <span className="mt-1 block text-xs font-bold text-on-accent/80 wrap-break-word">
-                  {primaryFocus.detail}
-                </span>
-              </span>
-              <ChevronRight
-                size={18}
-                className="shrink-0 text-on-accent/50"
-              />
-            </motion.button>
-
-            <div className="grid grid-cols-3 gap-2">
-              {secondaryActions.map((action) => {
-                const Icon = action.icon
-                return (
-                  <button
-                    key={action.id}
-                    type="button"
-                    onClick={action.onClick}
-                    className="min-h-[76px] rounded-[22px] border border-white/70 bg-white/70 px-2.5 py-3 text-left shadow-sm backdrop-blur-sm transition-colors active:bg-white"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-2xl bg-pink-50 text-pink-500">
-                        <Icon size={16} />
-                      </span>
-                      <ChevronRight
-                        size={13}
-                        className="text-gray-300"
-                      />
-                    </div>
-                    <p className="mt-2 text-[10px] font-black text-gray-400">
-                      {action.label}
-                    </p>
-                    <p className="mt-0.5 text-xs font-black text-gray-800 wrap-break-word">
-                      {action.title}
-                    </p>
-                  </button>
-                )
-              })}
-            </div>
-
-            {loveAiOpen && (
-              <motion.div
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                className="rounded-[26px] border border-white/80 bg-white/80 p-4 shadow-sm backdrop-blur-md"
-              >
-                <div className="mb-3 flex items-center justify-between gap-3">
-                  <div>
-                    <h2 className="text-base font-black text-gray-800">
-                      trợ lý tình yêu
-                    </h2>
-                    <p className="mt-1 text-[10px] font-bold text-gray-400">
-                      Trước tiên, bạn có thể tạo bản nháp cho tin nhắn, cuộc hẹn và những lời an ủi.
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={closeLoveAiPanel}
-                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white text-gray-400 shadow-sm"
-                    aria-label="Tắt Trợ lý AI"
-                  >
-                    <X size={16} />
-                  </button>
-                </div>
-                <div className="space-y-3">
-                  <textarea
-                    value={loveAiPrompt}
-                    onChange={(event) => setLoveAiPrompt(event.target.value)}
-                    rows={2}
-                    placeholder="Muốn viết những lời chúc ngủ ngon, những kế hoạch hẹn hò, những lời an ủi..."
-                    className="w-full resize-none rounded-2xl border border-pink-100 bg-white px-3 py-3 text-xs font-bold text-gray-700 outline-none placeholder:text-gray-300 focus:ring-2 focus:ring-pink-100"
-                  />
-                  <button
-                    type="button"
-                    onClick={handleLoveAiGenerate}
-                    disabled={loveAiLoading}
-                    className="flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl bg-accent text-xs font-black text-on-accent shadow-lg shadow-accent/20 disabled:opacity-60"
-                  >
-                    {loveAiLoading ? (
-                      <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />
-                    ) : (
-                      <Sparkles size={14} />
-                    )}
-                    Hỏi AI
-                  </button>
-                  {loveAiResult && (
-                    <div className="rounded-2xl bg-pink-50 px-3 py-3 text-xs font-bold leading-relaxed text-gray-700">
-                      {loveAiResult}
-                    </div>
-                  )}
-                </div>
-              </motion.div>
-            )}
-          </section>
-
-          {photoWallItems.length > 0 && (
-            <section className="mb-6">
-              <div className="mb-3 flex items-center justify-between">
-                <div>
-                  <h2 className="text-base font-bold text-gray-800">
-                    Ảnh nổi bật
-                  </h2>
-                  <p className="mt-1 text-[10px] font-bold text-gray-400">
-                    Kỷ niệm hôm nay từ album
-                  </p>
-                </div>
-                <button
-                  onClick={() => onNavigate('album')}
-                  className="flex min-h-10 items-center gap-1 rounded-full bg-white/70 px-3 text-[10px] font-bold uppercase tracking-widest text-pink-500"
-                >
-                  Album <ChevronRight size={12} />
-                </button>
-              </div>
-              <div
-                className="relative flex flex-col gap-4 rounded-[28px] border-2 border-dashed border-pink-200/40 bg-[#FAF8F5]/90 p-5 shadow-sm overflow-hidden"
-                style={{
-                  backgroundImage:
-                    'radial-gradient(#E8E2D9 1.1px, transparent 1.1px)',
-                  backgroundSize: '14px 14px'
-                }}
-              >
-                {/* Nhãn dán trang trí sổ tay */}
-                <div className="absolute top-3 right-4 rotate-[-10deg] select-none pointer-events-none opacity-80 z-20">
-                  <Heart className="w-4 h-4 text-pink-400 fill-pink-300 drop-shadow-sm" />
-                </div>
-
-                <div className="mx-auto size-[208px] shrink-0 sm:size-[232px] relative z-10">
-                  <Stack
-                    randomRotation
-                    sensitivity={230}
-                    sendToBackOnClick
-                    autoplay
-                    autoplayDelay={1800}
-                    pauseOnHover
-                    cards={photoWallItems.map((item) => (
-                      <div
-                        key={item.id}
-                        className="relative size-full flex flex-col bg-white p-2.5 pb-7 shadow-md border border-gray-100 rounded-[2px] text-left"
-                      >
-                        {/* Khu vực ảnh */}
-                        <div className="relative flex-1 w-full overflow-hidden bg-pink-50 rounded-sm">
-                          {item.mediaType === 'video' ? (
-                            <video
-                              src={buildImageUrl(item.src)}
-                              className="size-full object-cover"
-                              muted
-                              playsInline
-                            />
-                          ) : (
-                            <AppImage
-                              src={item.src}
-                              alt={item.title}
-                              className="size-full object-cover"
-                              width={464}
-                              height={464}
-                              crop="square"
-                              sizes="232px"
-                              referrerPolicy="no-referrer"
-                            />
-                          )}
-                          {item.mediaType === 'video' && (
-                            <div className="absolute left-1.5 top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-black/60 text-white z-10 shadow-sm">
-                              <Video size={10} />
-                            </div>
-                          )}
-                        </div>
-                        {/* Chú thích viết tay bên dưới ảnh lấy liền */}
-                        <div className="mt-2 flex flex-col justify-center leading-none text-center">
-                          <p className="truncate italic font-bold text-[11px] text-gray-700 w-full px-0.5">
-                            {item.title || 'Ký ức không tên'}
-                          </p>
-                        </div>
-                      </div>
-                    ))}
-                  />
-                </div>
-                <div className="min-w-0 text-center relative z-10">
-                  <p className="text-sm font-black text-gray-800">
-                    Kéo và chuyển sang bộ nhớ tiếp theo
-                  </p>
-                  <p className="mt-1 text-xs font-bold leading-relaxed text-gray-400">
-                    {photoWallItems.length}{' '}
-                    Các ảnh đã chọn sẽ được tự động xoay và bạn cũng có thể nhấp vào ảnh để chuyển đổi.
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => onNavigate('album')}
-                    className="mt-4 inline-flex min-h-10 items-center justify-center rounded-full bg-accent px-4 text-xs font-black text-on-accent shadow-lg shadow-accent/20"
-                  >
-                    Mở album ảnh
-                  </button>
-                </div>
-              </div>
-            </section>
-          )}
         </div>
-        <div className="min-w-0">
-          {/* Anniversary & Quick Links */}
-          <div className="grid grid-cols-2 gap-4 mb-6">
-            <button
-              onClick={() => onNavigate('anniversaries')}
-              className="min-h-[150px] bg-purple-500/10 backdrop-blur-sm p-4 rounded-[24px] border border-white/50 text-left relative overflow-hidden group shadow-sm"
-            >
-              <div className="relative z-10 flex h-full flex-col">
-                <div className="flex items-center justify-between gap-2 mb-4">
-                  <div className="p-2 bg-purple-100 rounded-xl">
-                    <Calendar
-                      size={16}
-                      className="text-purple-500"
-                    />
-                  </div>
-                  <span className="rounded-full bg-white/60 px-2 py-1 text-[9px] font-black text-purple-500">
-                    {importantAnniversaryCount > 0
-                      ? `${importantAnniversaryCount} quan trọng`
-                      : 'Kỷ niệm'}
-                  </span>
-                </div>
-                <span className="text-[10px] font-bold text-purple-600 uppercase tracking-wider">
-                  Kỷ niệm tiếp theo
-                </span>
-                <p className="mt-1 text-sm font-bold leading-snug text-gray-800 wrap-break-word">
-                  {nearestAnniversary?.title || 'Chưa có ghi chép'}
-                </p>
-                {nearestAnniversary ? (
-                  <div className="mt-auto flex items-end justify-between gap-2 pt-4">
-                    <div>
-                      <p className="text-[10px] font-bold text-gray-400">
-                        {nearestAnniversary.date}
-                      </p>
-                      <p className="mt-0.5 text-xs font-bold text-gray-500">
-                        Sắp đến
-                      </p>
-                    </div>
-                    <div className="text-right">
-                      <span className="text-3xl font-black leading-none text-purple-500">
-                        {anniversaryDaysLeft}
-                      </span>
-                      <span className="ml-1 text-xs font-black text-purple-300">
-                        ngày
-                      </span>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="mt-auto pt-4">
-                    <p className="text-xs font-bold leading-relaxed text-gray-400">
-                      Lưu ngày gặp nhau, sinh nhật, buổi hẹn đầu và những ngày đáng nhớ
-                    </p>
-                  </div>
-                )}
-              </div>
-              <div className="absolute top-0 right-0 w-12 h-12 bg-purple-200/20 rounded-bl-full group-hover:scale-110 transition-transform" />
-            </button>
-
-            <button
-              onClick={() => onNavigate('todo')}
-              className="min-h-[150px] bg-pink-500/10 backdrop-blur-sm p-4 rounded-[24px] border border-white/50 text-left relative overflow-hidden group shadow-sm"
-            >
-              <div className="relative z-10 flex h-full flex-col">
-                <div className="flex items-center justify-between gap-2 mb-4">
-                  <div className="p-2 bg-pink-100 rounded-xl">
-                    <Star
-                      size={16}
-                      className="text-pink-500"
-                    />
-                  </div>
-                  <span className="rounded-full bg-white/60 px-2 py-1 text-[9px] font-black text-pink-500">
-                    {completedTodoCount}/{todoGoalTotal}
-                  </span>
-                </div>
-                <span className="text-[10px] font-bold text-pink-600 uppercase tracking-wider">
-                  100 điều cùng làm
-                </span>
-                <p className="mt-1 text-sm font-bold leading-snug text-gray-800 wrap-break-word">
-                  {nextTodo
-                    ? nextTodo.title
-                    : todos.length > 0
-                      ? 'Tất cả đã xong hôm nay'
-                      : 'Thêm điều ước nhỏ đầu tiên'}
-                </p>
-                <div className="mt-auto pt-4">
-                  <div className="mb-2 flex items-center justify-between text-[10px] font-black">
-                    <span className="text-gray-400">
-                      {pendingTodos.length > 0
-                        ? `Đang hoàn thiện ${pendingTodos.length}`
-                        : 'Không có gì để làm'}
-                    </span>
-                    <span className="text-pink-500">{todoProgress}%</span>
-                  </div>
-                  <div className="h-2 w-full overflow-hidden rounded-full bg-pink-200/50">
-                    <motion.div
-                      initial={{ width: 0 }}
-                      animate={{ width: `${todoProgress}%` }}
-                      className="h-full rounded-full bg-gradient-to-r from-pink-400 to-purple-400"
-                    />
-                  </div>
-                </div>
-              </div>
-              <div className="absolute top-0 right-0 w-12 h-12 bg-pink-200/20 rounded-bl-full group-hover:scale-110 transition-transform" />
-            </button>
-          </div>
-
-          {/* Daily Love Checklist */}
-          <section className="mb-6">
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-              <div className="flex min-w-0 items-center gap-2">
-                <h2 className="text-base font-bold leading-tight text-gray-800">
-                  Việc cùng làm hôm nay
-                </h2>
-                <span className="shrink-0 rounded-full bg-pink-100 px-2 py-0.5 text-xs font-bold text-pink-700">
-                  {completedLoveTasks}/{dailyLoveTasks.length}
-                </span>
-              </div>
-              <div className="flex max-w-full flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  aria-label="Mở thông báo"
-                  onClick={handleNotifOpen}
-                  className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-gray-100 bg-white text-gray-600 shadow-sm transition-colors hover:bg-gray-50"
-                >
-                  <Bell size={16} />
-                  {unreadCount > 0 && (
-                    <span className="absolute -top-1.5 -right-1.5 flex h-4.5 w-4.5 min-w-[18px] items-center justify-center rounded-full bg-red-500 text-[9px] font-bold text-white border-2 border-white px-1">
-                      {unreadCount > 99 ? '99+' : unreadCount}
-                    </span>
-                  )}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onNavigate('todo')}
-                  className="flex min-h-10 items-center gap-1 rounded-full bg-white/80 px-3 text-xs font-bold text-pink-700"
-                >
-                  100 điều <ChevronRight size={14} />
-                </button>
-              </div>
-            </div>
-            <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))] gap-3">
-              {dailyLoveTasks.map((task, index) => {
-                const Icon = task.icon
-                return (
-                  <motion.button
-                    key={task.id}
-                    type="button"
-                    initial={{ opacity: 0, y: 8 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: index * 0.04 }}
-                    whileTap={{ scale: 0.98 }}
-                    onClick={task.onClick}
-                    className="flex min-w-0 flex-col rounded-3xl border border-white/60 bg-white/75 p-3.5 text-left shadow-sm transition-colors hover:bg-white"
-                  >
-                    <div className="flex w-full items-start justify-between gap-2">
-                      <div
-                        className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl ${task.color}`}
-                      >
-                        <Icon size={19} />
-                      </div>
-                      {task.done && (
-                        <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[8px] font-black text-emerald-600">
-                          XONG
-                        </span>
-                      )}
-                    </div>
-                    <p className="mt-3 text-sm font-bold leading-snug text-gray-800 wrap-break-word">
-                      {task.title}
-                    </p>
-                    <p className="mt-1 mb-3 text-xs leading-relaxed text-gray-600 wrap-break-word">
-                      {task.description}
-                    </p>
-                    <span
-                      className={`mt-auto inline-flex items-center gap-1 self-start rounded-full px-2.5 py-1 text-xs font-bold ${task.done ? 'bg-gray-100 text-gray-600' : 'bg-accent text-on-accent'}`}
-                    >
-                      {task.actionLabel}
-                      <ChevronRight size={12} />
-                    </span>
-                  </motion.button>
-                )
-              })}
-            </div>
-          </section>
-
+        <div className="min-w-0 space-y-4">
           {/* Daily Rating Section */}
           <section
             id="daily-rating"
-            className="mb-10 scroll-mt-6"
+            aria-labelledby="daily-rating-heading"
+            className="scroll-mt-6"
           >
             <motion.div
               initial={{ y: 20, opacity: 0 }}
               animate={{ y: 0, opacity: 1 }}
-              className="overflow-hidden rounded-[32px] border border-white bg-white/60 p-4 shadow-sm sm:p-5"
+              className="rounded-[28px] border border-white/80 bg-white/80 p-4 shadow-sm sm:p-5"
             >
-              <div className="flex items-center justify-between mb-4">
+              <div className="mb-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
                 <div className="flex items-center gap-2">
                   <div className="w-8 h-8 bg-amber-100 rounded-full flex items-center justify-center">
                     <Sparkles
@@ -1252,32 +724,31 @@ export default function Home({
                       className="text-amber-500"
                     />
                   </div>
-                  <h3 className="text-sm font-black text-gray-800">
-                    Hai bạn chấm điểm hôm nay
-                  </h3>
+                  <h2 id="daily-rating-heading" className="text-sm font-bold text-gray-800">
+                    Chấm điểm hôm nay
+                  </h2>
                 </div>
                 <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest">
                   {new Date().toLocaleDateString('vi-VN')}
                 </span>
               </div>
 
-              <div className="space-y-4">
-                <div className="p-3 bg-pink-50/50 rounded-2xl border border-pink-100/30">
-                  <p className="text-xs text-pink-600 font-bold text-center">
-                    {myRating
-                      ? 'Bạn muốn thay đổi chỉ số hạnh phúc của mình ngay hôm nay?'
-                      : 'Chỉ số hạnh phúc của chúng ta ngày nay là gì?'}
-                  </p>
-                </div>
-                <div className="mx-auto grid max-w-64 grid-cols-5 gap-1 py-2">
+              <div className="space-y-2.5">
+                <p id="daily-rating-help" className="text-sm text-gray-600">
+                  Hai bạn thấy hôm nay thế nào?
+                </p>
+                <div role="group" aria-describedby="daily-rating-help" className="grid max-w-64 grid-cols-5 gap-1">
                   {[1, 2, 3, 4, 5].map((star) => (
                     <motion.button
                       key={star}
+                      type="button"
+                      aria-label={`${star} trái tim`}
+                      aria-pressed={ratingScore === star}
                       whileHover={{ scale: 1.2 }}
                       whileTap={{ scale: 0.9 }}
                       onClick={() => setRatingScore(star)}
                       disabled={submitting}
-                      className={`flex min-w-0 items-center justify-center rounded-xl p-1.5 transition-all disabled:opacity-60 ${ratingScore >= star ? 'text-pink-500' : 'text-gray-300 hover:text-pink-300'}`}
+                      className={`flex min-w-0 items-center justify-center min-h-11 rounded-xl p-1.5 transition-colors disabled:opacity-60 ${ratingScore >= star ? 'text-pink-500' : 'text-gray-300 hover:text-pink-300'}`}
                     >
                       <Heart
                         size={28}
@@ -1295,7 +766,8 @@ export default function Home({
                     type="text"
                     value={ratingNote}
                     onChange={(e) => setRatingNote(e.target.value)}
-                    placeholder="Để lại một tin nhắn bí mật cho ngày hôm nay..."
+                    aria-label="Lời nhắn hôm nay"
+                    placeholder="Lời nhắn (không bắt buộc)"
                     disabled={submitting}
                     className="min-w-0 flex-1 rounded-xl border border-gray-100 bg-white/80 px-3 py-2 text-xs font-bold text-gray-600 outline-none placeholder:text-gray-400 focus:border-transparent focus:ring-2 focus:ring-pink-100 disabled:opacity-60"
                   />
@@ -1303,14 +775,16 @@ export default function Home({
                     whileTap={{ scale: 0.95 }}
                     onClick={handleRatingSubmit}
                     disabled={ratingScore === 0 || submitting}
-                    className="min-w-12 p-3 bg-accent text-on-accent rounded-xl shadow-lg shadow-accent disabled:opacity-50 flex items-center justify-center"
-                    title={myRating ? 'Cập nhật điểm hôm nay' : 'Gửi điểm hôm nay'}
+                    className="flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-accent px-3 text-xs font-bold text-on-accent disabled:opacity-50"
+                    type="button"
+                    aria-busy={submitting}
                   >
                     {submitting ? (
                       <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />
                     ) : (
-                      <Send size={16} />
+                      <Send size={14} aria-hidden="true" />
                     )}
+                    {myRating ? 'Cập nhật' : 'Gửi'}
                   </motion.button>
                 </div>
 
@@ -1357,7 +831,7 @@ export default function Home({
                                 “
                               </div>
                               <p className="text-[11px] text-gray-500 font-bold pl-2 pr-2 italic">
-                                {rating.note || 'Hôm nay cũng là ngày anh yêu em nhiều lắm~'}
+                                {rating.note || 'Không có lời nhắn'}
                               </p>
                               <div className="absolute -right-1 bottom-0 text-gray-200 text-2xl opacity-50">
                                 ”
@@ -1371,24 +845,231 @@ export default function Home({
                 )}
 
                 {!partnerRating && myRating && (
-                  <div className="flex flex-col items-center justify-center p-6 border-2 border-dashed border-gray-100 rounded-3xl bg-gray-50/30">
-                    <div className="w-10 h-10 rounded-full bg-gray-100 flex items-center justify-center mb-2 animate-pulse">
-                      <Heart
-                        size={16}
-                        className="text-gray-300"
-                      />
-                    </div>
-                    <p className="text-[10px] font-black text-gray-400 uppercase tracking-[0.2em] italic">
-                      Chờ phản hồi từ nhịp tim của TA
-                    </p>
-                  </div>
+                  <p className="pt-1 text-xs text-gray-600">Đang chờ người ấy chấm điểm.</p>
                 )}
               </div>
             </motion.div>
           </section>
+          <section aria-labelledby="today-actions-heading" className="rounded-[28px] border border-white/80 bg-white/80 p-4 shadow-sm sm:p-5">
+            <h2 id="today-actions-heading" className="mb-1 text-sm font-bold text-gray-800">
+              Việc cùng làm
+            </h2>
+            <ul className="divide-y divide-gray-100">
+              {todayActions.map((action) => {
+                const Icon = action.icon
+                return (
+                  <li key={action.id}>
+                    <button
+                      type="button"
+                      onClick={action.onClick}
+                      className="flex w-full min-w-0 items-center gap-3 rounded-xl px-1 py-2 text-left transition-colors hover:bg-gray-50"
+                    >
+                      <span className={`flex size-8 shrink-0 items-center justify-center rounded-xl ${action.color}`}>
+                        <Icon size={16} />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-sm font-bold text-gray-800">{action.title}</span>
+                        <span className="block text-xs leading-snug text-gray-600 wrap-break-word">{action.detail}</span>
+                      </span>
+                      <ChevronRight size={15} className="shrink-0 text-gray-500" />
+                    </button>
+                  </li>
+                )
+              })}
+            </ul>
+          </section>
         </div>
       </div>
 
+      <section aria-label="Lối tắt" className="mt-4 space-y-3 @min-[46rem]:mt-6">
+        <div className="grid grid-cols-3 gap-2 sm:gap-3">
+          {shortcuts.map((action) => {
+            const Icon = action.icon
+            return (
+              <button
+                key={action.id}
+                type="button"
+                onClick={action.onClick}
+                className="flex min-w-0 flex-col items-start rounded-2xl border border-white/70 bg-white/70 px-2.5 py-3 text-left shadow-sm transition-colors hover:bg-white sm:px-4"
+              >
+                <div className="flex w-full items-center justify-between gap-2">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-2xl bg-pink-50 text-pink-500">
+                    <Icon size={16} />
+                  </span>
+                  <ChevronRight
+                    size={13}
+                    className="text-gray-300"
+                  />
+                </div>
+                <p className="mt-2 text-xs font-semibold text-gray-600">
+                  {action.label}
+                </p>
+                <p className="mt-0.5 text-xs font-black text-gray-800 wrap-break-word">
+                  {action.title}
+                </p>
+                  {action.detail && (
+                    <p className="mt-1 text-xs text-gray-600">{action.detail}</p>
+                  )}
+              </button>
+            )
+          })}
+        </div>
+
+        {loveAiOpen && (
+          <motion.div
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="rounded-[26px] border border-white/80 bg-white/80 p-4 shadow-sm backdrop-blur-md"
+          >
+            <div className="mb-3 flex items-center justify-between gap-3">
+              <div>
+                <h2 className="text-base font-black text-gray-800">
+                  trợ lý tình yêu
+                </h2>
+                <p className="mt-1 text-[10px] font-bold text-gray-400">
+                  Trước tiên, bạn có thể tạo bản nháp cho tin nhắn, cuộc hẹn và những lời an ủi.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={closeLoveAiPanel}
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white text-gray-400 shadow-sm"
+                aria-label="Tắt Trợ lý AI"
+              >
+                <X size={16} />
+              </button>
+            </div>
+            <div className="space-y-3">
+              <textarea
+                value={loveAiPrompt}
+                onChange={(event) => setLoveAiPrompt(event.target.value)}
+                rows={2}
+                placeholder="Muốn viết những lời chúc ngủ ngon, những kế hoạch hẹn hò, những lời an ủi..."
+                className="w-full resize-none rounded-2xl border border-pink-100 bg-white px-3 py-3 text-xs font-bold text-gray-700 outline-none placeholder:text-gray-300 focus:ring-2 focus:ring-pink-100"
+              />
+              <button
+                type="button"
+                onClick={handleLoveAiGenerate}
+                disabled={loveAiLoading}
+                className="flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl bg-accent text-xs font-black text-on-accent shadow-lg shadow-accent/20 disabled:opacity-60"
+              >
+                {loveAiLoading ? (
+                  <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />
+                ) : (
+                  <Sparkles size={14} />
+                )}
+                Hỏi AI
+              </button>
+              {loveAiResult && (
+                <div className="rounded-2xl bg-pink-50 px-3 py-3 text-xs font-bold leading-relaxed text-gray-700">
+                  {loveAiResult}
+                </div>
+              )}
+            </div>
+          </motion.div>
+        )}
+      </section>
+
+      {photoWallItems.length > 0 && (
+        <section className="mt-6 max-w-xl">
+          <div className="mb-3 flex items-center justify-between">
+            <div>
+              <h2 className="text-base font-bold text-gray-800">
+                Ảnh nổi bật
+              </h2>
+              <p className="mt-1 text-[10px] font-bold text-gray-400">
+                Kỷ niệm hôm nay từ album
+              </p>
+            </div>
+            <button
+              onClick={() => onNavigate('album')}
+              className="flex min-h-10 items-center gap-1 rounded-full bg-white/70 px-3 text-[10px] font-bold uppercase tracking-widest text-pink-500"
+            >
+              Album <ChevronRight size={12} />
+            </button>
+          </div>
+          <div
+            className="relative flex flex-col gap-4 rounded-[28px] border-2 border-dashed border-pink-200/40 bg-[#FAF8F5]/90 p-5 shadow-sm overflow-hidden"
+            style={{
+              backgroundImage:
+                'radial-gradient(#E8E2D9 1.1px, transparent 1.1px)',
+              backgroundSize: '14px 14px'
+            }}
+          >
+            {/* Nhãn dán trang trí sổ tay */}
+            <div className="absolute top-3 right-4 rotate-[-10deg] select-none pointer-events-none opacity-80 z-20">
+              <Heart className="w-4 h-4 text-pink-400 fill-pink-300 drop-shadow-sm" />
+            </div>
+
+            <div className="mx-auto size-[208px] shrink-0 sm:size-[232px] relative z-10">
+              <Stack
+                randomRotation
+                sensitivity={230}
+                sendToBackOnClick
+                autoplay
+                autoplayDelay={1800}
+                pauseOnHover
+                cards={photoWallItems.map((item) => (
+                  <div
+                    key={item.id}
+                    className="relative size-full flex flex-col bg-white p-2.5 pb-7 shadow-md border border-gray-100 rounded-[2px] text-left"
+                  >
+                    {/* Khu vực ảnh */}
+                    <div className="relative flex-1 w-full overflow-hidden bg-pink-50 rounded-sm">
+                      {item.mediaType === 'video' ? (
+                        <video
+                          src={buildImageUrl(item.src)}
+                          className="size-full object-cover"
+                          muted
+                          playsInline
+                        />
+                      ) : (
+                        <AppImage
+                          src={item.src}
+                          alt={item.title}
+                          className="size-full object-cover"
+                          width={464}
+                          height={464}
+                          crop="square"
+                          sizes="232px"
+                          referrerPolicy="no-referrer"
+                        />
+                      )}
+                      {item.mediaType === 'video' && (
+                        <div className="absolute left-1.5 top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-black/60 text-white z-10 shadow-sm">
+                          <Video size={10} />
+                        </div>
+                      )}
+                    </div>
+                    {/* Chú thích viết tay bên dưới ảnh lấy liền */}
+                    <div className="mt-2 flex flex-col justify-center leading-none text-center">
+                      <p className="truncate italic font-bold text-[11px] text-gray-700 w-full px-0.5">
+                        {item.title || 'Ký ức không tên'}
+                      </p>
+                    </div>
+                  </div>
+                ))}
+              />
+            </div>
+            <div className="min-w-0 text-center relative z-10">
+              <p className="text-sm font-black text-gray-800">
+                Kéo và chuyển sang bộ nhớ tiếp theo
+              </p>
+              <p className="mt-1 text-xs font-bold leading-relaxed text-gray-400">
+                {photoWallItems.length}{' '}
+                Các ảnh đã chọn sẽ được tự động xoay và bạn cũng có thể nhấp vào ảnh để chuyển đổi.
+              </p>
+              <button
+                type="button"
+                onClick={() => onNavigate('album')}
+                className="mt-4 inline-flex min-h-10 items-center justify-center rounded-full bg-accent px-4 text-xs font-black text-on-accent shadow-lg shadow-accent/20"
+              >
+                Mở album ảnh
+              </button>
+            </div>
+          </div>
+        </section>
+      )}
       {/* Notification Panel */}
       {notifOpen && (
         <div className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center bg-black/40 backdrop-blur-sm p-4">
@@ -1527,7 +1208,7 @@ function MomentStatusRow({
     <Wrapper
       type={editable ? 'button' : undefined}
       onClick={onClick}
-      className={`flex min-h-[62px] min-w-0 items-center gap-3 rounded-[22px] px-1 py-1.5 text-left ${editable ? 'transition-transform active:scale-[0.98]' : ''}`}
+      className={`flex min-h-[62px] w-full min-w-0 items-center gap-3 rounded-[22px] px-1 py-1.5 text-left ${editable ? 'transition-transform active:scale-[0.98]' : ''}`}
     >
       <div className="relative size-12 shrink-0">
         <div className="size-10 overflow-hidden rounded-full border-[3px] border-white shadow-md">
@@ -1556,7 +1237,7 @@ function MomentStatusRow({
       </div>
       <div className="min-w-0 flex-1 overflow-hidden">
         <div className="flex min-w-0 items-center gap-2">
-          <p className="truncate text-sm font-black text-gray-800">
+          <p className="text-sm font-bold text-gray-800 wrap-break-word">
             {person?.username || fallbackName}
           </p>
           {timeLabel && (

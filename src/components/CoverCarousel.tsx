@@ -60,6 +60,7 @@ function CoverCarousel({
             src={url}
             alt="Ảnh bìa"
             className="absolute inset-0 h-full w-full object-cover"
+            initial={false}
             animate={{
               opacity: index === current ? 1 : 0,
               transform: index === current ? 'scale(1.02)' : 'scale(1.08)'
@@ -132,9 +133,6 @@ function EmptyCover({
             size={28}
             className="fill-pink-200"
           />
-          <p className="text-xs font-black tracking-[0.2em] uppercase text-pink-300">
-            Chưa có ảnh bìa
-          </p>
         </motion.div>
       </div>
 
@@ -146,7 +144,7 @@ function EmptyCover({
         title="Chọn ảnh bìa từ album"
       >
         <Plus size={13} />
-        <span className="hidden sm:inline">Chọn ảnh bìa</span>
+        <span>Chọn ảnh bìa</span>
       </motion.button>
 
       <PickerModal
