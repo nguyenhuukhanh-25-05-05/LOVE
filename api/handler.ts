@@ -1,4 +1,5 @@
 import express from 'express'
+import type { IncomingMessage, ServerResponse } from 'node:http'
 import apiRouter from '../src/server/routes.js'
 
 const app = express()
@@ -17,4 +18,13 @@ app.use((error: { status?: number }, _req: express.Request, res: express.Respons
   res.status(500).json({ message: 'Máy chủ xử lý yêu cầu không thành công' })
 })
 
-export default app
+export default function handler(req: IncomingMessage, res: ServerResponse) {
+  const url = new URL(req.url ?? '/', 'http://localhost')
+  const appRoute = url.searchParams.get('__app_route')
+  url.searchParams.delete('__app_route')
+  const pathname = url.pathname === '/api/handler' && appRoute && /^[\w.%-]+(?:\/[\w.%-]+)*\/?$/.test(appRoute)
+    ? `/api/${appRoute}`
+    : url.pathname
+  req.url = pathname + url.search
+  return app(req, res)
+}
