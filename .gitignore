@@ -18,3 +18,4 @@ db.json
 !.env.example
 .git/
 .vercel/
+prisma/postgres/schema.prisma

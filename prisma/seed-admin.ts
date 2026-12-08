@@ -1,9 +1,7 @@
-import { PrismaClient } from '@prisma/client'
-
-const prisma = new PrismaClient()
+import { prisma } from '../src/server/db.js'
 
 async function main() {
-  const email = process.argv[2]?.trim()
+  const email = process.argv[2]?.trim().toLowerCase()
   if (!email) throw new Error('Cách dùng: npx tsx prisma/seed-admin.ts email@example.com')
 
   const user = await prisma.user.findUnique({ where: { email } })

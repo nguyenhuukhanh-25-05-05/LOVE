@@ -1,75 +1,57 @@
-# Triển khai ứng dụng trên Vercel
+# Triển khai ứng dụng trên Vercel Hobby và Supabase Free
 
-Triển khai từ thư mục chứa `package.json` và `vercel.json`. Vercel phục vụ giao diện Vite và các tuyến `/api`. Dữ liệu tài khoản và nội dung nằm trong MySQL. Ảnh và video nằm trong một bucket Amazon S3 riêng tư.
+Vercel phục vụ giao diện Vite và các tuyến `/api`. PostgreSQL của Supabase lưu tài khoản, nhật ký và dữ liệu ứng dụng. Supabase Storage lưu ảnh và video trong bucket riêng tư. Gói Supabase Free có hạn mức dung lượng và có thể tạm dừng khi ít hoạt động. [Gói Supabase Free](https://supabase.com/pricing)
 
-## 1. Chuẩn bị MySQL
+## 1. Tạo dự án và kho ảnh trên Supabase
 
-Tạo cơ sở dữ liệu **MySQL 8** với bộ ký tự `utf8mb4`. Máy chủ phải cho phép Vercel kết nối qua TLS. Dùng chuỗi kết nối của nhà cung cấp và mã hóa URL cho các ký tự đặc biệt trong mật khẩu.
+1. Mở [Supabase Dashboard](https://supabase.com/dashboard), chọn **New project**, dùng tổ chức có gói **Free** và đặt mật khẩu cơ sở dữ liệu. Lưu mật khẩu trong trình quản lý mật khẩu.
+2. Trong dự án, mở **Storage → New bucket**, đặt tên `media` và giữ **Public bucket** ở trạng thái tắt. Đặt giới hạn mỗi tệp bằng với `MAX_UPLOAD_MB` trên Vercel, ví dụ **25 MB**. Có thể giới hạn định dạng cho ảnh JPEG, PNG, WebP, GIF, AVIF, HEIC, HEIF và video MP4, MOV, WebM, Ogg, M4V.
+3. Lấy **Project URL** và **Secret key** `sb_secret_…` từ trang **Connect** hoặc **Settings → API Keys**. Khóa secret chỉ dùng ở máy chủ. Ứng dụng xác thực người dùng và kiểm tra quan hệ ghép đôi trước khi cấp đường dẫn xem ảnh có hiệu lực 5 phút. [Bucket riêng tư và giới hạn tải lên](https://supabase.com/docs/guides/storage/buckets/fundamentals) · [Khóa API Supabase](https://supabase.com/docs/guides/getting-started/api-keys)
 
-```text
-mysql://USER:PASSWORD@HOST:3306/sweet_love?sslaccept=strict&connection_limit=3
-```
+## 2. Khởi tạo bảng PostgreSQL
 
-`connection_limit=3` là mức khởi đầu cho ứng dụng nhỏ. Dùng tham số TLS và giới hạn kết nối phù hợp với dịch vụ MySQL của bạn. Chọn vùng chạy Vercel gần cơ sở dữ liệu để giảm độ trễ. [Kết nối Prisma trong môi trường serverless](https://www.prisma.io/docs/orm/v6/prisma-client/setup-and-configuration/databases-connections)
+Trong Supabase, bấm **Connect** và lấy hai chuỗi kết nối. Điền mật khẩu cơ sở dữ liệu vào chuỗi kết nối và mã hóa URL nếu mật khẩu chứa ký tự đặc biệt. Giữ các phần còn lại từ Supabase, bao gồm tên máy chủ và phần tên người dùng chứa mã dự án.
 
-Đặt `DATABASE_URL` của cơ sở dữ liệu **mới** trong phiên terminal hiện tại, rồi chạy các lệnh bên dưới. Có thể dùng Bash với `export DATABASE_URL='mysql://...'` hoặc PowerShell với `$env:DATABASE_URL = 'mysql://...'`. Khi hoàn tất, đóng phiên terminal chứa biến này.
-
-```bash
-npm ci
-npm run db:migrate
-```
-
-Chạy lại `npm run db:migrate` khi bản cập nhật có migration mới. Bản dựng Vercel chỉ tạo Prisma Client và giao diện, nên việc dựng một bản xem trước không tự thay đổi cơ sở dữ liệu. Nếu cơ sở dữ liệu đích đã có bảng từ `prisma db push` hoặc một bản nhập SQL, sao lưu và đối chiếu lịch sử trước khi áp dụng migration.
-
-## 2. Chuẩn bị Amazon S3
-
-Tạo bucket riêng cho ứng dụng và bật **Block all public access**. Cấp cho tài khoản kỹ thuật quyền `s3:GetObject` và `s3:PutObject` đối với `arn:aws:s3:::TEN_BUCKET/users/*`. Trình duyệt tải tệp trực tiếp lên bucket bằng chữ ký do ứng dụng cấp. Khi xem tệp, ứng dụng kiểm tra tài khoản và quan hệ ghép đôi trước khi cấp đường dẫn có hiệu lực 5 phút.
-
-Dán cấu hình dưới đây vào **Permissions → Cross-origin resource sharing (CORS)** của bucket. Thay địa chỉ ví dụ bằng địa chỉ thật của dự án. Nếu thử trên tên miền khác, thêm đúng địa chỉ đó vào `AllowedOrigins`.
-
-```json
-[
-  {
-    "AllowedOrigins": ["https://ten-du-an.vercel.app"],
-    "AllowedMethods": ["GET", "HEAD", "POST"],
-    "AllowedHeaders": ["*"],
-    "MaxAgeSeconds": 300
-  }
-]
-```
-
-Ảnh và video đi thẳng đến S3 để tránh giới hạn kích thước của yêu cầu Vercel. Chọn `MAX_UPLOAD_MB` theo dung lượng tệp muốn cho phép. [Cấu hình CORS của Amazon S3](https://docs.aws.amazon.com/AmazonS3/latest/userguide/ManageCorsUsing.html) · [Giới hạn Vercel Functions](https://vercel.com/docs/functions/limitations)
-
-## 3. Tạo dự án trên Vercel
-
-1. Nhập kho mã từ Git vào Vercel. Nếu kho có thư mục lồng nhau, chọn thư mục trong cùng chứa `vercel.json` làm **Root Directory**. Với bản tải về chưa đưa lên Git, có thể mở terminal trong thư mục này và dùng `npx vercel link` để liên kết dự án. Sau khi thêm đủ biến môi trường, dùng `npx vercel --prod` để triển khai.
-2. Dùng framework **Vite** và **Node.js 24.x**. Dự án đã khai báo lệnh dựng `npm run build:vercel` và thư mục kết quả `dist-vercel`. Bật tùy chọn cung cấp biến hệ thống của Vercel để máy chủ nhận diện môi trường qua `VERCEL=1`.
-3. Thêm các biến dưới đây trong **Settings → Environment Variables** cho môi trường **Production**, sau đó triển khai. Dùng cơ sở dữ liệu và bucket riêng nếu bật **Preview**.
-
-| Biến | Giá trị |
+| Biến | Lấy từ Supabase và thêm tham số |
 | --- | --- |
-| `DATABASE_URL` | Chuỗi kết nối MySQL từ bước 1 |
-| `JWT_SECRET` | Chuỗi bí mật ngẫu nhiên riêng cho môi trường này |
-| `STORAGE_DRIVER` | `s3` |
-| `MAX_UPLOAD_MB` | Dung lượng tối đa của mỗi tệp, ví dụ `25` |
-| `S3_REGION` | Vùng của bucket, ví dụ `ap-southeast-1` |
-| `S3_BUCKET` | Tên bucket |
-| `S3_ACCESS_KEY_ID` | Access Key ID của tài khoản kỹ thuật |
-| `S3_SECRET_ACCESS_KEY` | Secret Access Key của tài khoản kỹ thuật |
+| `DATABASE_URL` | **Transaction pooler**, cổng `6543`. Thêm `?pgbouncer=true&connection_limit=3&sslmode=require&schema=internal_app`. |
+| `DIRECT_URL` | **Session pooler**, cổng `5432`. Thêm `?sslmode=require&schema=internal_app`. |
 
-Tạo JWT secret trên máy bằng `node -e "console.log(require('node:crypto').randomBytes(48).toString('hex'))"`. Lưu giá trị ngay trong Vercel. Giữ `S3_ENDPOINT`, `S3_FORCE_PATH_STYLE` và `S3_PUBLIC_URL` ở mặc định khi dùng Amazon S3. Tệp `.env`, ảnh cục bộ và các bản sao lưu được loại khỏi gói tải lên Vercel.
+Nếu đường dẫn đã có `?`, nối các tham số mới bằng `&`. `DIRECT_URL` được dùng cho việc cập nhật cấu trúc bảng. Giữ `internal_app` ngoài danh sách **Exposed schemas** để các bảng ứng dụng chỉ được truy cập từ máy chủ. [Kết nối Prisma với Supabase](https://supabase.com/docs/guides/database/prisma) · [Cấu hình API an toàn](https://supabase.com/docs/guides/api/securing-your-api)
 
-AI và bản đồ cần khóa của dịch vụ tương ứng trong `.env.example`. Giữ khóa AI ở phía máy chủ. Với AMap, cấu hình tên miền triển khai theo yêu cầu của nhà cung cấp. Thay đổi biến dùng ở giao diện có hiệu lực sau khi triển khai lại. [Biến môi trường trên Vercel](https://vercel.com/docs/environment-variables)
+Trong terminal ở thư mục chứa `package.json`, đặt hai biến trên cho phiên làm việc hiện tại rồi tạo bảng. Ví dụ trên PowerShell:
 
-## 4. Kiểm tra bản trực tuyến
+```powershell
+$env:DATABASE_URL = 'DÁN CHUỖI TRANSACTION POOLER HOÀN CHỈNH'
+$env:DIRECT_URL = 'DÁN CHUỖI SESSION POOLER HOÀN CHỈNH'
+npm ci
+npm run db:migrate:supabase
+```
 
-1. Mở URL Vercel và đăng ký hai tài khoản. Ghép đôi bằng mã mời rồi thử đăng xuất, đăng nhập lại.
-2. Tạo một mục nhật ký, một việc cần làm và điểm danh. Tải lại trang để xác nhận dữ liệu được giữ.
-3. Tải lên một ảnh và một video ngắn trong giới hạn đã đặt. Xác nhận người ghép đôi xem được cả hai. Mở đường dẫn tệp trong cửa sổ ẩn danh để kiểm tra ứng dụng yêu cầu đăng nhập.
-4. Thử đặt ảnh đại diện và xuất một bản sao lưu. Tệp nhập JSON dùng giới hạn 2 MB của ứng dụng. Tệp xuất đi qua API nên vẫn chịu giới hạn phản hồi của Vercel.
+Nếu đã cài các gói của phiên bản này, chạy trực tiếp `npm run db:migrate:supabase`. Khi bản cập nhật có migration mới, chạy lại lệnh này với kết nối đúng môi trường. Bản dựng Vercel tạo Prisma Client và giao diện. Việc cập nhật cơ sở dữ liệu được thực hiện ở bước này.
 
-Để bật trang quản trị, đăng ký tài khoản trước rồi chạy `npx tsx prisma/seed-admin.ts dien-chi-email` từ terminal đang dùng `DATABASE_URL` của đúng môi trường.
+## 3. Thêm biến và triển khai trên Vercel
 
-## Chuyển dữ liệu từ máy hiện tại
+1. Nhập repository từ GitHub, chọn **Root Directory** là `./` và giữ **Vite**. Tệp `vercel.json` khai báo lệnh `npm run build:vercel` và thư mục `dist-vercel`.
+2. Mở **Environment Variables** và chọn **Production** cho mỗi biến. Nếu đã nhập cấu hình S3 ở bản trước, đổi `STORAGE_DRIVER` thành `supabase` và thay chuỗi MySQL bằng chuỗi PostgreSQL ở bước 2. [Biến môi trường trên Vercel](https://vercel.com/docs/environment-variables)
 
-Bản triển khai mới dùng dữ liệu và ảnh trong các dịch vụ bạn đã chọn. Muốn tiếp tục dùng tài khoản và nội dung cũ, sao lưu cơ sở dữ liệu trên máy, áp dụng migration vào một cơ sở dữ liệu đích trống rồi nhập dữ liệu bảng, bỏ qua bảng lịch sử `_prisma_migrations`. Chuyển các tệp từ `uploads/users/` lên S3 và giữ nguyên khóa theo dạng `users/<id>/<ten-tep>`. Thử đăng nhập và xem ảnh cũ trên bản triển khai trước khi chuyển hẳn sang sử dụng.
+| Tên biến | Giá trị |
+| --- | --- |
+| `DATABASE_URL` | Chuỗi **Transaction pooler** ở bước 2 |
+| `DIRECT_URL` | Chuỗi **Session pooler** ở bước 2 |
+| `JWT_SECRET` | Chuỗi bí mật ngẫu nhiên dùng để ký phiên đăng nhập |
+| `STORAGE_DRIVER` | `supabase` |
+| `MAX_UPLOAD_MB` | `25` nếu đặt giới hạn bucket là 25 MB |
+| `SUPABASE_URL` | Project URL, dạng `https://<mã-dự-án>.supabase.co` |
+| `SUPABASE_SECRET_KEY` | Secret key phía máy chủ `sb_secret_…` hoặc khóa `service_role` cũ |
+| `SUPABASE_STORAGE_BUCKET` | `media`, hoặc tên bucket đã tạo |
+
+Tạo JWT secret bằng `node -e "console.log(require('node:crypto').randomBytes(48).toString('hex'))"` và lưu trực tiếp trong Vercel. Dùng bộ biến riêng nếu sau này bật Preview. Tệp `.env` cục bộ dành cho bản chạy trên máy.
+
+3. Bấm **Create Project**. Nếu dự án đã tạo, vào **Deployments → Redeploy** sau khi lưu biến mới. Mở URL Vercel, đăng ký hai tài khoản và ghép đôi bằng mã mời. Thử ghi nhật ký, điểm danh, tải vài ảnh hoặc video và kiểm tra người ghép đôi xem được. Thử mở đường dẫn `/api/media/...` trong cửa sổ ẩn danh để kiểm tra yêu cầu đăng nhập.
+
+## Dữ liệu cục bộ, quản trị viên và dịch vụ tùy chọn
+
+- Bản chạy trên máy tiếp tục dùng MySQL và thư mục `uploads/` theo `.env` của máy. Bản Supabase bắt đầu với dữ liệu mới. Chuyển dữ liệu MySQL cũ cần bước nhập riêng và giữ nguyên khóa tệp khi tải ảnh lên bucket.
+- Để cấp quyền quản trị trên bản Supabase, đăng ký tài khoản trước, đặt `DATABASE_URL` và `DIRECT_URL` của dự án trong terminal rồi chạy `npm run db:generate:supabase` và `npx tsx prisma/seed-admin.ts email@example.com`.
+- AI và bản đồ dùng thiết lập riêng trong `.env.example`. Bản ứng dụng dùng Supabase để lưu dữ liệu và ảnh, còn quy trình đăng nhập vẫn do API của dự án xử lý.

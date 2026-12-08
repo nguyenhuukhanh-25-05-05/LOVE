@@ -8,6 +8,7 @@ export default defineConfig(({mode}) => {
   return {
     plugins: [react(), tailwindcss()],
     define: {
+      'import.meta.env.VITE_PRIVATE_MEDIA': JSON.stringify(mode === 'vercel' || env.STORAGE_DRIVER?.trim().toLowerCase() === 'supabase'),
       'process.env.VITE_AMAP_KEY': JSON.stringify(env.VITE_AMAP_KEY || ''),
       'process.env.VITE_AMAP_SECURITY_CODE': JSON.stringify(env.VITE_AMAP_SECURITY_CODE || ''),
       'import.meta.env.VITE_IMAGE_CDN_BASE_URL': JSON.stringify(env.VITE_IMAGE_CDN_BASE_URL || env.S3_PUBLIC_URL || ''),

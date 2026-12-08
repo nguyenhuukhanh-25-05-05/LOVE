@@ -93,7 +93,7 @@ function isThirdPartyUrl(value: string) {
 }
 
 export function isTransformableImage(src?: string | null) {
-  if (import.meta.env.MODE === 'vercel') return false;
+  if (import.meta.env.VITE_PRIVATE_MEDIA) return false;
   if (!src) return false;
   const value = src.trim();
   if (!value || RAW_SCHEMES.test(value) || isVideoLike(value) || isSvgLike(value)) return false;
@@ -106,7 +106,7 @@ function sourceUrl(src: string) {
   const baseUrl = getBaseUrl();
   const localBaseUrl = getLocalBaseUrl();
   const key = encodeKey(normalizeClientImageKey(src));
-  if (import.meta.env.MODE === 'vercel') return `/api/media/${key}`;
+  if (import.meta.env.VITE_PRIVATE_MEDIA) return `/api/media/${key}`;
 
   if (provider === 'local' || !baseUrl) return `${localBaseUrl}/uploads/${key}`;
   return `${baseUrl}/${key}`;

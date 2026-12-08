@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto'
 import { GetObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3'
 import { createPresignedPost } from '@aws-sdk/s3-presigned-post'
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner'
+import { createClient } from '@supabase/supabase-js'
 import bcrypt from 'bcryptjs'
 import jwt from 'jsonwebtoken'
 import multer from 'multer'
@@ -2061,6 +2062,12 @@ const s3Client = env.s3
     })
   : null
 
+const supabaseBucket = env.supabase
+  ? createClient(env.supabase.url, env.supabase.secretKey, {
+      auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
+    }).storage.from(env.supabase.bucket)
+  : null
+
 function uploadFileFilter(
   _req: express.Request,
   file: Express.Multer.File,
@@ -2141,7 +2148,8 @@ function handleUpload(
 }
 
 router.post('/auth/register', async (req, res) => {
-  const { username, email, password } = req.body
+  const { username, password } = req.body ?? {}
+  const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : ''
   if (!username || !email || !password) {
     return res
       .status(400)
@@ -2170,7 +2178,11 @@ router.post('/auth/register', async (req, res) => {
 })
 
 router.post('/auth/login', async (req, res) => {
-  const { email, password } = req.body
+  const { password } = req.body ?? {}
+  const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : ''
+  if (!email || typeof password !== 'string') {
+    return res.status(401).json({ message: 'Email hoặc mật khẩu không đúng' })
+  }
   const user = await prisma.user.findUnique({ where: { email } })
   if (!user || !(await bcrypt.compare(password, user.password))) {
     return res.status(401).json({ message: 'Email hoặc mật khẩu không đúng' })
@@ -3687,7 +3699,7 @@ const directUploadExtensions = new Map([
 ])
 
 router.post('/uploads/presign', authenticate, async (req, res) => {
-  if (!env.privateMedia || !env.s3 || !s3Client) return res.sendStatus(404)
+  if (!env.privateMedia) return res.sendStatus(404)
   const { type, size } = req.body ?? {}
   const extension = directUploadExtensions.get(type)
   if (!extension || !Number.isSafeInteger(size) || size < 1) {
@@ -3699,7 +3711,15 @@ router.post('/uploads/presign', authenticate, async (req, res) => {
 
   const user = (req as AuthenticatedRequest).user
   const key = `users/${user.id}/${randomUUID()}.${extension}`
+  const url = `/api/media/${key}`
   try {
+    if (supabaseBucket) {
+      const { data, error } = await supabaseBucket.createSignedUploadUrl(key)
+      if (error) throw error
+      return res.json({ key, url, upload: { method: 'PUT', url: data.signedUrl } })
+    }
+
+    if (!env.s3 || !s3Client) return res.sendStatus(404)
     const upload = await createPresignedPost(s3Client, {
       Bucket: env.s3.bucket,
       Key: key,
@@ -3707,7 +3727,7 @@ router.post('/uploads/presign', authenticate, async (req, res) => {
       Fields: { 'Content-Type': type },
       Conditions: [['content-length-range', 1, env.maxUploadBytes]]
     })
-    res.json({ key, url: `/api/media/${key}`, upload })
+    res.json({ key, url, upload: { ...upload, method: 'POST' } })
   } catch (error) {
     console.error('Could not sign upload:', error)
     res.status(502).json({ message: 'Không thể kết nối với kho lưu trữ' })
@@ -3715,17 +3735,28 @@ router.post('/uploads/presign', authenticate, async (req, res) => {
 })
 
 router.get('/media/users/:ownerId/:filename', authenticateMedia, async (req, res) => {
-  if (!env.privateMedia || !env.s3 || !s3Client) return res.sendStatus(404)
+  if (!env.privateMedia) return res.sendStatus(404)
   const { ownerId, filename } = req.params
   const user = (req as AuthenticatedRequest).user
   if (!canAccess(user, ownerId) || !/^[\w-]+\.[\w]+$/.test(filename)) {
     return res.sendStatus(404)
   }
 
+  const key = `users/${ownerId}/${filename}`
   try {
+    if (supabaseBucket) {
+      const { data, error } = await supabaseBucket.createSignedUrl(key, 300)
+      if (error) {
+        if (error.statusCode === '404') return res.sendStatus(404)
+        throw error
+      }
+      return res.redirect(302, data.signedUrl)
+    }
+
+    if (!env.s3 || !s3Client) return res.sendStatus(404)
     const url = await getSignedUrl(s3Client, new GetObjectCommand({
       Bucket: env.s3.bucket,
-      Key: `users/${ownerId}/${filename}`
+      Key: key
     }), { expiresIn: 300 })
     res.redirect(302, url)
   } catch (error) {

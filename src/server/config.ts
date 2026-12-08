@@ -1,7 +1,7 @@
 import "dotenv/config";
 import path from "path";
 
-type StorageDriver = "local" | "s3";
+type StorageDriver = "local" | "s3" | "supabase";
 type AiProvider = "openai-compatible" | "gemini" | "claude";
 
 // Kiểm tra các biến môi trường bắt buộc ngay khi khởi động.
@@ -29,8 +29,8 @@ function readPositiveNumber(name: string) {
 
 function readStorageDriver(): StorageDriver {
   const value = (process.env.STORAGE_DRIVER || "local").trim().toLowerCase();
-  if (value !== "local" && value !== "s3") {
-    throw new Error('STORAGE_DRIVER must be either "local" or "s3"');
+  if (value !== "local" && value !== "s3" && value !== "supabase") {
+    throw new Error('STORAGE_DRIVER must be "local", "s3", or "supabase"');
   }
   return value;
 }
@@ -73,11 +73,17 @@ function readOptionalNumber(name: string, fallback: number) {
 const maxUploadMb = readPositiveNumber("MAX_UPLOAD_MB");
 const storageDriver = readStorageDriver();
 const aiProvider = readAiProvider();
-const privateMedia = process.env.VERCEL === "1";
+const privateMedia = process.env.VERCEL === "1" || storageDriver === "supabase";
 
-if (privateMedia && storageDriver !== "s3") {
-  throw new Error("Vercel requires STORAGE_DRIVER=s3");
+if (privateMedia && storageDriver === "local") {
+  throw new Error('Vercel requires STORAGE_DRIVER="supabase" or "s3"');
 }
+
+const supabase = storageDriver === "supabase" ? {
+  url: required("SUPABASE_URL"),
+  secretKey: required("SUPABASE_SECRET_KEY"),
+  bucket: required("SUPABASE_STORAGE_BUCKET"),
+} : undefined;
 
 // Chỉ đọc các biến môi trường bắt buộc của S3 khi chọn lưu trữ S3.
 const s3 =
@@ -135,5 +141,6 @@ export const env = {
   privateMedia,
   s3,
   storageDriver,
+  supabase,
   uploadDir: path.resolve(process.cwd(), process.env.UPLOAD_DIR || "uploads"),
 };

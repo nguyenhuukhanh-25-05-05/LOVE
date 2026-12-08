@@ -13,4 +13,5 @@ db.json
 .codex/
 .impeccable/
 .trae/
+prisma/postgres/schema.prisma
 *.log

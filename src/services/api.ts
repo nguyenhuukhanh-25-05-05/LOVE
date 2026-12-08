@@ -72,7 +72,7 @@ export const uploadService = {
     return data.key
   },
   async uploadDetailed(file: File): Promise<{ key: string; url: string }> {
-    if (import.meta.env.MODE === 'vercel') {
+    if (import.meta.env.VITE_PRIVATE_MEDIA) {
       const ticket = await fetch(`${API_BASE}/uploads/presign`, {
         method: 'POST',
         headers: getHeaders(),
@@ -82,12 +82,17 @@ export const uploadService = {
       const { key, url, upload } = await ticket.json() as {
         key: string
         url: string
-        upload: { url: string; fields: Record<string, string> }
+        upload: { method: 'POST'; url: string; fields: Record<string, string> } | { method: 'PUT'; url: string }
       }
       const form = new FormData()
-      for (const [name, value] of Object.entries(upload.fields)) form.append(name, value)
-      form.append('file', file)
-      const result = await fetch(upload.url, { method: 'POST', body: form })
+      if (upload.method === 'PUT') {
+        form.append('cacheControl', '300')
+        form.append('', file)
+      } else {
+        for (const [name, value] of Object.entries(upload.fields)) form.append(name, value)
+        form.append('file', file)
+      }
+      const result = await fetch(upload.url, { method: upload.method, body: form })
       await ensureOk(result, 'Không thể tải tệp lên kho lưu trữ')
       return { key, url }
     }
@@ -179,7 +184,7 @@ export const authService = {
   },
 
   async logout() {
-    if (import.meta.env.MODE === 'vercel') {
+    if (import.meta.env.VITE_PRIVATE_MEDIA) {
       const res = await fetch(`${API_BASE}/auth/logout`, { method: 'POST', headers: getAuthHeaders() })
       await ensureOk(res, 'Không thể đăng xuất')
     }

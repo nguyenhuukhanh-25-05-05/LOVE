@@ -4,7 +4,7 @@
 
 ## Đưa lên Vercel
 
-Xem [hướng dẫn triển khai Vercel](docs/vercel.vi.md) để cấu hình MySQL, kho ảnh riêng tư và kiểm tra bản trực tuyến.
+Xem [hướng dẫn triển khai Vercel](docs/vercel.vi.md) để cấu hình PostgreSQL và kho ảnh riêng tư trên Supabase Free.
 
 ## Chạy trên máy tính
 

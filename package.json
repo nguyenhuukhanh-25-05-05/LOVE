@@ -11,7 +11,7 @@
     "start": "node dist-server/server.js",
     "build": "vite build && npm run build:server",
     "build:client": "vite build",
-    "build:vercel": "prisma generate && vite build --mode vercel --outDir dist-vercel",
+    "build:vercel": "npm run db:generate:supabase && vite build --mode vercel --outDir dist-vercel",
     "build:server": "tsc -p tsconfig.server.json",
     "preview": "vite preview",
     "clean": "rm -rf dist",
@@ -19,7 +19,9 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "db:generate": "prisma generate",
+    "db:generate:supabase": "node scripts/prepare-postgres.mjs && prisma generate --schema prisma/postgres/schema.prisma",
     "db:migrate": "prisma migrate deploy",
+    "db:migrate:supabase": "node scripts/prepare-postgres.mjs && prisma migrate deploy --schema prisma/postgres/schema.prisma",
     "db:dev": "prisma migrate dev"
   },
   "dependencies": {
@@ -30,6 +32,7 @@
     "@aws-sdk/s3-request-presigner": "^3.1186.0",
     "@google/genai": "^1.29.0",
     "@prisma/client": "^6.19.3",
+    "@supabase/supabase-js": "^2.120.0",
     "@tailwindcss/vite": "^4.1.14",
     "@vitejs/plugin-react": "^5.0.4",
     "bcryptjs": "^3.0.3",
